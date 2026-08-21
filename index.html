@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Scanzy Live — Discover. Watch. Connect.</title>
 
   <style>
@@ -16,6 +17,7 @@
       --purple: #7c3aed;
       --gold: #f5b942;
       --green: #22c55e;
+      --danger: #ff617c;
       --border: rgba(255,255,255,.09);
       --radius: 22px;
     }
@@ -26,14 +28,20 @@
       padding: 0;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
       font-family: Arial, Helvetica, sans-serif;
       min-height: 100vh;
+      padding-top: 58px;
     }
 
-    button {
+    button,
+    input {
       font: inherit;
     }
 
@@ -42,20 +50,76 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .app {
-      display: flex;
-      min-height: 100vh;
+    button {
+      cursor: pointer;
     }
 
-    /* SIDEBAR */
+    /* =========================
+       AUTH BAR
+    ========================= */
+
+    #authBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 999;
+      min-height: 58px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(8,8,13,.97);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    #authUser {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    #loginButton {
+      text-decoration: none;
+      color: white;
+      background: linear-gradient(135deg,var(--pink),var(--purple));
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    #logoutButton {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: white;
+      padding: 9px 15px;
+      border-radius: 10px;
+    }
+
+    /* =========================
+       APP
+    ========================= */
+
+    .app {
+      display: flex;
+      min-height: calc(100vh - 58px);
+    }
+
+    /* =========================
+       SIDEBAR
+    ========================= */
+
     .sidebar {
       position: fixed;
       left: 0;
-      top: 0;
+      top: 58px;
       bottom: 0;
       width: 245px;
       padding: 24px 16px;
-      background: rgba(12, 12, 18, .96);
+      background: rgba(12,12,18,.97);
       border-right: 1px solid var(--border);
       z-index: 20;
     }
@@ -74,7 +138,7 @@
       display: grid;
       place-items: center;
       font-size: 21px;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
+      background: linear-gradient(135deg,var(--pink),var(--purple));
       box-shadow: 0 8px 30px rgba(255,45,120,.25);
     }
 
@@ -101,7 +165,6 @@
       padding: 14px;
       border-radius: 14px;
       text-align: left;
-      cursor: pointer;
       transition: .2s;
       display: flex;
       align-items: center;
@@ -127,12 +190,13 @@
     }
 
     .wallet-mini {
-      background: linear-gradient(
-        135deg,
-        rgba(124,58,237,.24),
-        rgba(255,45,120,.15)
-      );
-      border: 1px solid rgba(255,255,255,.09);
+      background:
+        linear-gradient(
+          135deg,
+          rgba(124,58,237,.24),
+          rgba(255,45,120,.15)
+        );
+      border: 1px solid var(--border);
       padding: 15px;
       border-radius: 16px;
     }
@@ -147,7 +211,10 @@
       font-size: 19px;
     }
 
-    /* MAIN */
+    /* =========================
+       MAIN
+    ========================= */
+
     main {
       width: 100%;
       margin-left: 245px;
@@ -201,7 +268,6 @@
       border: 1px solid var(--border);
       background: var(--panel);
       color: white;
-      cursor: pointer;
       font-size: 18px;
     }
 
@@ -212,7 +278,6 @@
       border: 0;
       background: transparent;
       color: white;
-      cursor: pointer;
     }
 
     .avatar {
@@ -222,10 +287,13 @@
       display: grid;
       place-items: center;
       font-weight: bold;
-      background: linear-gradient(135deg, #3b82f6, #7c3aed);
+      background: linear-gradient(135deg,#3b82f6,#7c3aed);
     }
 
-    /* PAGES */
+    /* =========================
+       PAGES
+    ========================= */
+
     .page {
       display: none;
       animation: fade .25s ease;
@@ -247,6 +315,10 @@
       }
     }
 
+    /* =========================
+       HERO
+    ========================= */
+
     .hero {
       min-height: 250px;
       border-radius: 28px;
@@ -266,7 +338,7 @@
           rgba(124,58,237,.5),
           transparent 30%
         ),
-        linear-gradient(135deg, #171124, #0f0b18);
+        linear-gradient(135deg,#171124,#0f0b18);
 
       border: 1px solid var(--border);
     }
@@ -276,7 +348,7 @@
       position: absolute;
       right: 40px;
       bottom: -20px;
-      font-size: clamp(70px, 14vw, 180px);
+      font-size: clamp(70px,14vw,180px);
       font-weight: 900;
       color: rgba(255,255,255,.035);
       letter-spacing: -10px;
@@ -316,7 +388,7 @@
     }
 
     .hero h2 {
-      font-size: clamp(32px, 5vw, 52px);
+      font-size: clamp(32px,5vw,52px);
       line-height: 1.05;
       margin-bottom: 14px;
     }
@@ -331,11 +403,10 @@
     .primary-btn {
       border: 0;
       color: white;
-      cursor: pointer;
       padding: 14px 21px;
       border-radius: 14px;
       font-weight: 800;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
+      background: linear-gradient(135deg,var(--pink),var(--purple));
       box-shadow: 0 12px 30px rgba(124,58,237,.22);
     }
 
@@ -356,13 +427,13 @@
       font-size: 14px;
     }
 
-    /* LIVE CARDS */
+    /* =========================
+       LIVE CARDS
+    ========================= */
+
     .live-grid {
       display: grid;
-      grid-template-columns: repeat(
-        auto-fill,
-        minmax(230px, 1fr)
-      );
+      grid-template-columns: repeat(auto-fill,minmax(230px,1fr));
       gap: 18px;
     }
 
@@ -371,7 +442,6 @@
       overflow: hidden;
       background: var(--panel);
       border: 1px solid var(--border);
-      cursor: pointer;
       transition: .25s;
     }
 
@@ -390,7 +460,6 @@
       content: "";
       position: absolute;
       inset: 0;
-
       background:
         linear-gradient(
           to top,
@@ -466,11 +535,7 @@
       place-items: center;
       font-size: 13px;
       font-weight: bold;
-      background: linear-gradient(
-        135deg,
-        #64748b,
-        #334155
-      );
+      background: linear-gradient(135deg,#64748b,#334155);
     }
 
     .creator-name {
@@ -487,7 +552,10 @@
       text-overflow: ellipsis;
     }
 
-    /* PREMIUM */
+    /* =========================
+       PREMIUM
+    ========================= */
+
     .premium-box {
       padding: 28px;
       border-radius: 28px;
@@ -515,10 +583,7 @@
 
     .premium-grid {
       display: grid;
-      grid-template-columns: repeat(
-        auto-fill,
-        minmax(210px, 1fr)
-      );
+      grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
       gap: 15px;
     }
 
@@ -547,7 +612,6 @@
 
     .unlock-btn {
       border: 0;
-      cursor: pointer;
       color: #111;
       font-weight: 800;
       padding: 10px;
@@ -556,7 +620,10 @@
       margin-top: 14px;
     }
 
-    /* LIVE ROOM */
+    /* =========================
+       LIVE ROOM
+    ========================= */
+
     .room-layout {
       display: grid;
       grid-template-columns: minmax(0,1fr) 340px;
@@ -597,16 +664,8 @@
       place-items: center;
       margin: auto auto 18px;
       font-size: 42px;
-
-      background:
-        linear-gradient(
-          135deg,
-          var(--pink),
-          var(--purple)
-        );
-
-      box-shadow:
-        0 0 80px rgba(255,45,120,.25);
+      background: linear-gradient(135deg,var(--pink),var(--purple));
+      box-shadow: 0 0 80px rgba(255,45,120,.25);
     }
 
     .stage-overlay {
@@ -642,11 +701,13 @@
       background: rgba(10,10,15,.7);
       backdrop-filter: blur(12px);
       color: white;
-      cursor: pointer;
       font-size: 18px;
     }
 
-    /* CHAT */
+    /* =========================
+       CHAT
+    ========================= */
+
     .chat-panel {
       min-height: 520px;
       border-radius: 28px;
@@ -677,6 +738,7 @@
     .message {
       font-size: 13px;
       line-height: 1.4;
+      word-break: break-word;
     }
 
     .message b {
@@ -707,11 +769,13 @@
       padding: 0 15px;
       border-radius: 12px;
       color: white;
-      cursor: pointer;
       background: var(--purple);
     }
 
-    /* GIFT PANEL */
+    /* =========================
+       GIFTS
+    ========================= */
+
     .gift-panel {
       margin-top: 20px;
       padding: 20px;
@@ -742,7 +806,6 @@
       color: white;
       border-radius: 14px;
       padding: 11px 5px;
-      cursor: pointer;
       transition: .2s;
     }
 
@@ -771,7 +834,10 @@
       font-weight: bold;
     }
 
-    /* WALLET */
+    /* =========================
+       WALLET
+    ========================= */
+
     .wallet-page {
       max-width: 950px;
     }
@@ -815,7 +881,6 @@
     .secondary-btn {
       padding: 12px 18px;
       color: white;
-      cursor: pointer;
       background: rgba(255,255,255,.08);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -834,6 +899,7 @@
       justify-content: space-between;
       padding: 17px;
       border-bottom: 1px solid var(--border);
+      gap: 15px;
     }
 
     .transaction:last-child {
@@ -844,6 +910,7 @@
       display: flex;
       gap: 12px;
       align-items: center;
+      min-width: 0;
     }
 
     .transaction-icon {
@@ -853,6 +920,7 @@
       display: grid;
       place-items: center;
       background: var(--panel-2);
+      flex-shrink: 0;
     }
 
     .transaction small {
@@ -867,11 +935,33 @@
     }
 
     .negative {
-      color: #ff617c;
+      color: var(--danger);
       font-weight: bold;
     }
 
-    /* TOAST */
+    /* =========================
+       PROFILE
+    ========================= */
+
+    .profile-card {
+      padding: 35px;
+      border-radius: 28px;
+      background: linear-gradient(135deg,#15152a,#0f1019);
+      border: 1px solid var(--border);
+      max-width: 800px;
+    }
+
+    .profile-stats {
+      display: flex;
+      gap: 35px;
+      margin-top: 25px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================
+       TOAST
+    ========================= */
+
     .toast {
       position: fixed;
       right: 25px;
@@ -884,7 +974,8 @@
       transform: translateY(120px);
       opacity: 0;
       transition: .3s;
-      z-index: 100;
+      z-index: 1000;
+      max-width: calc(100vw - 40px);
     }
 
     .toast.show {
@@ -892,10 +983,17 @@
       opacity: 1;
     }
 
-    /* MOBILE NAV */
+    /* =========================
+       MOBILE NAV
+    ========================= */
+
     .mobile-nav {
       display: none;
     }
+
+    /* =========================
+       RESPONSIVE
+    ========================= */
 
     @media (max-width:950px) {
       .room-layout {
@@ -908,6 +1006,22 @@
     }
 
     @media (max-width:700px) {
+
+      body {
+        padding-top: 58px;
+      }
+
+      #authBar {
+        padding: 9px 12px;
+      }
+
+      #authUser {
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       .sidebar {
         display: none;
       }
@@ -957,6 +1071,10 @@
         font-size: 12px;
       }
 
+      .stream-title {
+        font-size: 11px;
+      }
+
       .video-stage {
         min-height: 420px;
       }
@@ -986,7 +1104,6 @@
         background: transparent;
         color: var(--muted);
         font-size: 20px;
-        cursor: pointer;
       }
 
       .mobile-nav button.active {
@@ -996,137 +1113,173 @@
       .gift-grid {
         grid-template-columns: repeat(5,1fr);
       }
+
+      .premium-box,
+      .balance-card,
+      .profile-card {
+        padding: 22px;
+      }
+
+      .toast {
+        right: 15px;
+        bottom: 85px;
+      }
     }
   </style>
 </head>
 
 <body>
-<!-- AUTHENTICATION BAR -->
-<div id="authBar" style="
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  z-index:999;
-  display:flex;
-  justify-content:flex-end;
-  align-items:center;
-  gap:10px;
-  padding:10px 18px;
-  background:rgba(8,8,13,.96);
-  border-bottom:1px solid rgba(255,255,255,.09);
-  backdrop-filter:blur(12px);
-">
 
-  <span id="authUser" style="
-    color:#a0a0ae;
-    font-size:13px;
-  "></span>
+  <!-- =========================
+       AUTHENTICATION BAR
+  ========================== -->
 
-  <a
-    id="loginButton"
-    href="auth.html"
-    style="
-      text-decoration:none;
-      color:white;
-      background:linear-gradient(135deg,#ff2d78,#7c3aed);
-      padding:9px 15px;
-      border-radius:10px;
-      font-weight:700;
-      font-size:13px;
-    "
-  >
-    Login / Create Account
-  </a>
+  <div id="authBar">
 
-  <button
-    id="logoutButton"
-    style="
-      display:none;
-      border:1px solid rgba(255,255,255,.1);
-      background:#1a1a25;
-      color:white;
-      padding:9px 15px;
-      border-radius:10px;
-      cursor:pointer;
-    "
-  >
-    Logout
-  </button>
+    <span id="authUser"></span>
 
-</div>
+    <a
+      id="loginButton"
+      href="auth.html"
+    >
+      Login / Create Account
+    </a>
+
+    <button id="logoutButton">
+      Logout
+    </button>
+
+  </div>
+
+
   <div class="app">
 
-    <!-- DESKTOP NAVIGATION -->
+    <!-- =========================
+         DESKTOP SIDEBAR
+    ========================== -->
+
     <aside class="sidebar">
 
       <div class="brand">
-        <div class="brand-icon">🔴</div>
-        <h1>Scanzy <span>Live</span></h1>
+
+        <div class="brand-icon">
+          🔴
+        </div>
+
+        <h1>
+          Scanzy <span>Live</span>
+        </h1>
+
       </div>
 
+
       <div class="menu">
-        <button class="nav-btn active" data-page="discover">
+
+        <button
+          class="nav-btn active"
+          data-page="discover"
+        >
           🏠 Discover
         </button>
 
-        <button class="nav-btn" data-page="live">
+        <button
+          class="nav-btn"
+          data-page="live"
+        >
           📺 Watch Live
         </button>
 
-        <button class="nav-btn" data-page="premium">
+        <button
+          class="nav-btn"
+          data-page="premium"
+        >
           👑 Premium
         </button>
 
-        <button class="nav-btn" data-page="wallet">
+        <button
+          class="nav-btn"
+          data-page="wallet"
+        >
           💰 Wallet
         </button>
 
-        <button class="nav-btn" data-page="profile">
+        <button
+          class="nav-btn"
+          data-page="profile"
+        >
           👤 Profile
         </button>
+
       </div>
 
+
       <div class="sidebar-bottom">
+
         <div class="wallet-mini">
-          <small>Your Wallet</small>
+
+          <small>
+            Your Demo Wallet
+          </small>
+
           <strong>
             <span id="sideCoins">1,250</span> 🪙
           </strong>
+
         </div>
+
       </div>
 
     </aside>
 
 
+    <!-- =========================
+         MAIN CONTENT
+    ========================== -->
+
     <main>
 
       <!-- TOP BAR -->
+
       <header class="topbar">
 
         <div class="search">
+
           🔍
+
           <input
             id="searchInput"
+            type="search"
             placeholder="Search creators or live streams..."
-          />
+            autocomplete="off"
+          >
+
         </div>
+
 
         <div class="top-actions">
 
           <button
             class="icon-btn"
-            onclick="showToast('Notifications are coming soon 🔔')"
+            id="notificationButton"
+            aria-label="Notifications"
           >
             🔔
           </button>
 
+
           <button
             class="profile-btn"
-            onclick="switchPage('profile')"
+            id="topProfileButton"
           >
-            <div class="avatar">S</div>
-            <span>Scanzy</span>
+
+            <div class="avatar">
+              S
+            </div>
+
+            <span>
+              Scanzy
+            </span>
+
           </button>
 
         </div>
@@ -1134,21 +1287,34 @@
       </header>
 
 
-      <!-- DISCOVER -->
-      <section class="page active" id="discover">
+      <!-- =========================
+           DISCOVER PAGE
+      ========================== -->
+
+      <section
+        class="page active"
+        id="discover"
+      >
 
         <div class="hero">
 
           <div class="hero-content">
 
             <div class="live-badge">
+
               <span class="dot"></span>
+
               LIVE NOW
+
             </div>
 
+
             <h2>
-              Discover people. Watch live. Connect.
+              Discover people.
+              Watch live.
+              Connect.
             </h2>
+
 
             <p>
               Join live creators, interact in real time,
@@ -1156,9 +1322,10 @@
               happening now on Scanzy Live.
             </p>
 
+
             <button
               class="primary-btn"
-              onclick="switchPage('live')"
+              id="watchLiveButton"
             >
               🔴 Watch Live Now
             </button>
@@ -1171,37 +1338,58 @@
         <div class="section-head">
 
           <div>
-            <h3>🔥 Trending Live</h3>
-            <p>Creators streaming right now</p>
+
+            <h3>
+              🔥 Trending Live
+            </h3>
+
+            <p>
+              Creators streaming right now
+            </p>
+
           </div>
 
         </div>
 
 
-        <div class="live-grid" id="liveGrid">
+        <div
+          class="live-grid"
+          id="liveGrid"
+        >
 
           <!-- AMELIA -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Amelia',
-              'Late Night Music & Conversation',
-              12400
-            )"
+            data-search="amelia rose late night music conversation"
+            data-creator="Amelia"
+            data-title="Late Night Music & Conversation"
+            data-viewers="12400"
           >
 
             <div class="stream-cover cover-1">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 12.4K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 12.4K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">A</div>
+                <div class="creator-avatar">
+                  A
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Amelia Rose ✓
                   </div>
@@ -1209,6 +1397,7 @@
                   <div class="stream-title">
                     Late Night Music & Conversation
                   </div>
+
                 </div>
 
               </div>
@@ -1219,27 +1408,38 @@
 
 
           <!-- JAY -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Jay',
-              'Gaming Challenge — Come Join!',
-              8900
-            )"
+            data-search="jay plays gaming challenge"
+            data-creator="Jay"
+            data-title="Gaming Challenge — Come Join!"
+            data-viewers="8900"
           >
 
             <div class="stream-cover cover-2">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 8.9K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 8.9K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">J</div>
+                <div class="creator-avatar">
+                  J
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Jay Plays ✓
                   </div>
@@ -1247,6 +1447,7 @@
                   <div class="stream-title">
                     Gaming Challenge — Come Join!
                   </div>
+
                 </div>
 
               </div>
@@ -1257,27 +1458,38 @@
 
 
           <!-- MAYA -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Maya',
-              'Talk With Me 💜',
-              6500
-            )"
+            data-search="maya vibes talk with me"
+            data-creator="Maya"
+            data-title="Talk With Me 💜"
+            data-viewers="6500"
           >
 
             <div class="stream-cover cover-3">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 6.5K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 6.5K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">M</div>
+                <div class="creator-avatar">
+                  M
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Maya Vibes
                   </div>
@@ -1285,6 +1497,7 @@
                   <div class="stream-title">
                     Talk With Me 💜
                   </div>
+
                 </div>
 
               </div>
@@ -1295,27 +1508,38 @@
 
 
           <!-- KOFI -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Kofi',
-              'Accra Night Session',
-              4300
-            )"
+            data-search="kofi live accra night session ghana"
+            data-creator="Kofi"
+            data-title="Accra Night Session"
+            data-viewers="4300"
           >
 
             <div class="stream-cover cover-4">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 4.3K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 4.3K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">K</div>
+                <div class="creator-avatar">
+                  K
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Kofi Live
                   </div>
@@ -1323,6 +1547,7 @@
                   <div class="stream-title">
                     Accra Night Session
                   </div>
+
                 </div>
 
               </div>
@@ -1333,27 +1558,38 @@
 
 
           <!-- LUNA -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Luna',
-              'Dance & Entertainment',
-              7200
-            )"
+            data-search="luna live dance entertainment"
+            data-creator="Luna"
+            data-title="Dance & Entertainment"
+            data-viewers="7200"
           >
 
             <div class="stream-cover cover-5">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 7.2K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 7.2K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">L</div>
+                <div class="creator-avatar">
+                  L
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Luna Live
                   </div>
@@ -1361,6 +1597,7 @@
                   <div class="stream-title">
                     Dance & Entertainment
                   </div>
+
                 </div>
 
               </div>
@@ -1371,27 +1608,38 @@
 
 
           <!-- CHRIS -->
+
           <article
             class="live-card"
-            onclick="openStream(
-              'Chris',
-              'Just Chilling With Everyone',
-              3100
-            )"
+            data-search="chris world chilling everyone"
+            data-creator="Chris"
+            data-title="Just Chilling With Everyone"
+            data-viewers="3100"
           >
 
             <div class="stream-cover cover-6">
-              <span class="card-live">● LIVE</span>
-              <span class="viewers">👁 3.1K</span>
+
+              <span class="card-live">
+                ● LIVE
+              </span>
+
+              <span class="viewers">
+                👁 3.1K
+              </span>
+
             </div>
+
 
             <div class="card-info">
 
               <div class="creator">
 
-                <div class="creator-avatar">C</div>
+                <div class="creator-avatar">
+                  C
+                </div>
 
                 <div>
+
                   <div class="creator-name">
                     Chris World
                   </div>
@@ -1399,6 +1647,7 @@
                   <div class="stream-title">
                     Just Chilling With Everyone
                   </div>
+
                 </div>
 
               </div>
@@ -1412,8 +1661,14 @@
       </section>
 
 
-      <!-- WATCH LIVE -->
-      <section class="page" id="live">
+      <!-- =========================
+           WATCH LIVE
+      ========================== -->
+
+      <section
+        class="page"
+        id="live"
+      >
 
         <div class="room-layout">
 
@@ -1432,9 +1687,11 @@
                     A
                   </div>
 
+
                   <h2 id="streamCreator">
                     Amelia
                   </h2>
+
 
                   <p>
                     Live video connection will appear here
@@ -1453,11 +1710,15 @@
                     Late Night Music & Conversation
                   </h2>
 
+
                   <p>
+
                     <span id="streamViewers">
                       12,400
                     </span>
+
                     viewers · 🔴 LIVE
+
                   </p>
 
                 </div>
@@ -1467,21 +1728,26 @@
 
                   <button
                     class="round-action"
-                    onclick="showToast('You liked this stream ❤️')"
+                    id="likeButton"
+                    aria-label="Like"
                   >
                     ❤️
                   </button>
 
+
                   <button
                     class="round-action"
-                    onclick="showToast('Stream shared! 🚀')"
+                    id="shareButton"
+                    aria-label="Share"
                   >
                     ↗
                   </button>
 
+
                   <button
                     class="round-action"
-                    onclick="showGiftPanel()"
+                    id="giftButton"
+                    aria-label="Gifts"
                   >
                     🎁
                   </button>
@@ -1494,18 +1760,31 @@
 
 
             <!-- GIFTS -->
+
             <div
               class="gift-panel"
               id="giftPanel"
             >
 
-              <h3>🎁 Send a Gift</h3>
+              <h3>
+                🎁 Send a Gift
+              </h3>
+
 
               <p>
+
                 You have
+
                 <strong>
-                  <span id="giftCoins">1,250</span> 🪙
+                  <span id="giftCoins">
+                    1,250
+                  </span>
+
+                  🪙
                 </strong>
+
+                demo coins.
+
               </p>
 
 
@@ -1513,51 +1792,111 @@
 
                 <button
                   class="gift"
-                  onclick="sendGift('Rose',10,'🌹')"
+                  data-gift-name="Rose"
+                  data-gift-price="10"
+                  data-gift-emoji="🌹"
                 >
-                  <span class="gift-emoji">🌹</span>
-                  <span class="gift-name">Rose</span>
-                  <span class="gift-price">10 🪙</span>
+
+                  <span class="gift-emoji">
+                    🌹
+                  </span>
+
+                  <span class="gift-name">
+                    Rose
+                  </span>
+
+                  <span class="gift-price">
+                    10 🪙
+                  </span>
+
                 </button>
 
 
                 <button
                   class="gift"
-                  onclick="sendGift('Star',50,'⭐')"
+                  data-gift-name="Star"
+                  data-gift-price="50"
+                  data-gift-emoji="⭐"
                 >
-                  <span class="gift-emoji">⭐</span>
-                  <span class="gift-name">Star</span>
-                  <span class="gift-price">50 🪙</span>
+
+                  <span class="gift-emoji">
+                    ⭐
+                  </span>
+
+                  <span class="gift-name">
+                    Star
+                  </span>
+
+                  <span class="gift-price">
+                    50 🪙
+                  </span>
+
                 </button>
 
 
                 <button
                   class="gift"
-                  onclick="sendGift('Fire',100,'🔥')"
+                  data-gift-name="Fire"
+                  data-gift-price="100"
+                  data-gift-emoji="🔥"
                 >
-                  <span class="gift-emoji">🔥</span>
-                  <span class="gift-name">Fire</span>
-                  <span class="gift-price">100 🪙</span>
+
+                  <span class="gift-emoji">
+                    🔥
+                  </span>
+
+                  <span class="gift-name">
+                    Fire
+                  </span>
+
+                  <span class="gift-price">
+                    100 🪙
+                  </span>
+
                 </button>
 
 
                 <button
                   class="gift"
-                  onclick="sendGift('Diamond',500,'💎')"
+                  data-gift-name="Diamond"
+                  data-gift-price="500"
+                  data-gift-emoji="💎"
                 >
-                  <span class="gift-emoji">💎</span>
-                  <span class="gift-name">Diamond</span>
-                  <span class="gift-price">500 🪙</span>
+
+                  <span class="gift-emoji">
+                    💎
+                  </span>
+
+                  <span class="gift-name">
+                    Diamond
+                  </span>
+
+                  <span class="gift-price">
+                    500 🪙
+                  </span>
+
                 </button>
 
 
                 <button
                   class="gift"
-                  onclick="sendGift('Crown',1000,'👑')"
+                  data-gift-name="Crown"
+                  data-gift-price="1000"
+                  data-gift-emoji="👑"
                 >
-                  <span class="gift-emoji">👑</span>
-                  <span class="gift-name">Crown</span>
-                  <span class="gift-price">1,000 🪙</span>
+
+                  <span class="gift-emoji">
+                    👑
+                  </span>
+
+                  <span class="gift-name">
+                    Crown
+                  </span>
+
+                  <span class="gift-price">
+                    1,000 🪙
+                  </span>
+
                 </button>
 
               </div>
@@ -1568,19 +1907,24 @@
 
 
           <!-- CHAT -->
+
           <aside class="chat-panel">
 
             <div class="chat-head">
-              <strong>💬 Live Chat</strong>
+
+              <strong>
+                💬 Live Chat
+              </strong>
 
               <span
                 style="
                   color:#a0a0ae;
-                  font-size:12px
+                  font-size:12px;
                 "
               >
                 12.4K online
               </span>
+
             </div>
 
 
@@ -1622,11 +1966,13 @@
               <input
                 id="chatInput"
                 placeholder="Say something..."
-              />
+                maxlength="500"
+                autocomplete="off"
+              >
 
               <button
                 class="send-btn"
-                onclick="sendMessage()"
+                id="sendMessageButton"
               >
                 Send
               </button>
@@ -1640,12 +1986,21 @@
       </section>
 
 
-      <!-- PREMIUM -->
-      <section class="page" id="premium">
+      <!-- =========================
+           PREMIUM
+      ========================== -->
+
+      <section
+        class="page"
+        id="premium"
+      >
 
         <div class="premium-box">
 
-          <h2>👑 Premium Live</h2>
+          <h2>
+            👑 Premium Live
+          </h2>
+
 
           <p>
             Unlock exclusive premium rooms,
@@ -1659,18 +2014,26 @@
             <div class="premium-card">
 
               <div>
-                <div class="lock">🔒</div>
 
-                <h4>VIP Lounge</h4>
+                <div class="lock">
+                  🔒
+                </div>
+
+                <h4>
+                  VIP Lounge
+                </h4>
 
                 <small>
                   Exclusive live room
                 </small>
+
               </div>
+
 
               <button
                 class="unlock-btn"
-                onclick="unlockPremium('VIP Lounge',250)"
+                data-room="VIP Lounge"
+                data-price="250"
               >
                 Unlock · 250 🪙
               </button>
@@ -1681,18 +2044,26 @@
             <div class="premium-card">
 
               <div>
-                <div class="lock">👑</div>
 
-                <h4>Creator Club</h4>
+                <div class="lock">
+                  👑
+                </div>
+
+                <h4>
+                  Creator Club
+                </h4>
 
                 <small>
                   Subscriber-only experience
                 </small>
+
               </div>
+
 
               <button
                 class="unlock-btn"
-                onclick="unlockPremium('Creator Club',500)"
+                data-room="Creator Club"
+                data-price="500"
               >
                 Unlock · 500 🪙
               </button>
@@ -1703,18 +2074,26 @@
             <div class="premium-card">
 
               <div>
-                <div class="lock">✨</div>
 
-                <h4>Exclusive Event</h4>
+                <div class="lock">
+                  ✨
+                </div>
+
+                <h4>
+                  Exclusive Event
+                </h4>
 
                 <small>
                   Limited-access broadcast
                 </small>
+
               </div>
+
 
               <button
                 class="unlock-btn"
-                onclick="unlockPremium('Exclusive Event',750)"
+                data-room="Exclusive Event"
+                data-price="750"
               >
                 Unlock · 750 🪙
               </button>
@@ -1728,7 +2107,10 @@
       </section>
 
 
-      <!-- WALLET -->
+      <!-- =========================
+           WALLET
+      ========================== -->
+
       <section
         class="page wallet-page"
         id="wallet"
@@ -1737,11 +2119,15 @@
         <div class="section-head">
 
           <div>
-            <h3>💰 My Wallet</h3>
+
+            <h3>
+              💰 My Wallet
+            </h3>
 
             <p>
-              Manage your Scanzy Live virtual coins
+              Manage your Scanzy Live demo coins
             </p>
+
           </div>
 
         </div>
@@ -1750,16 +2136,24 @@
         <div class="balance-card">
 
           <small>
-            AVAILABLE BALANCE
+            AVAILABLE DEMO BALANCE
           </small>
 
+
           <div class="balance">
-            <span id="walletCoins">1,250</span>
+
+            <span id="walletCoins">
+              1,250
+            </span>
+
             🪙
+
           </div>
 
+
           <p>
-            Your demo virtual coin balance.
+            These are demo virtual coins.
+            They have no real monetary value.
           </p>
 
 
@@ -1767,18 +2161,15 @@
 
             <button
               class="primary-btn"
-              onclick="addDemoCoins()"
+              id="addCoinsButton"
             >
               + Add Demo Coins
             </button>
 
+
             <button
               class="secondary-btn"
-              onclick="
-                showToast(
-                  'Transaction history is shown below'
-                )
-              "
+              id="historyButton"
             >
               📜 History
             </button>
@@ -1815,8 +2206,9 @@
 
             </div>
 
+
             <div class="positive">
-              +1,250
+              +1,250 🪙
             </div>
 
           </div>
@@ -1826,25 +2218,16 @@
       </section>
 
 
-      <!-- PROFILE -->
+      <!-- =========================
+           PROFILE
+      ========================== -->
+
       <section
         class="page"
         id="profile"
       >
 
-        <div
-          class="balance-card"
-          style="
-            background:
-              linear-gradient(
-                135deg,
-                #15152a,
-                #0f1019
-              );
-            border-color:
-              rgba(255,255,255,.1);
-          "
-        >
+        <div class="profile-card">
 
           <div
             class="avatar"
@@ -1859,7 +2242,10 @@
           </div>
 
 
-          <h2>Scanzy</h2>
+          <h2>
+            Scanzy
+          </h2>
+
 
           <p
             style="
@@ -1871,32 +2257,50 @@
           </p>
 
 
-          <div
-            style="
-              display:flex;
-              gap:35px;
-              margin-top:25px;
-            "
-          >
+          <div class="profile-stats">
 
             <div>
-              <strong>0</strong>
+
+              <strong>
+                0
+              </strong>
+
               <br>
-              <small>Followers</small>
+
+              <small>
+                Followers
+              </small>
+
             </div>
 
-            <div>
-              <strong>0</strong>
-              <br>
-              <small>Following</small>
-            </div>
 
             <div>
+
+              <strong>
+                0
+              </strong>
+
+              <br>
+
+              <small>
+                Following
+              </small>
+
+            </div>
+
+
+            <div>
+
               <strong id="profileCoinCount">
                 1,250
               </strong>
+
               <br>
-              <small>Coins</small>
+
+              <small>
+                Coins
+              </small>
+
             </div>
 
           </div>
@@ -1904,12 +2308,8 @@
 
           <button
             class="primary-btn"
+            id="startStreamingButton"
             style="margin-top:25px"
-            onclick="
-              showToast(
-                'Creator streaming setup will be added next 🔴'
-              )
-            "
           >
             🔴 Start Streaming
           </button>
@@ -1923,69 +2323,120 @@
   </div>
 
 
-  <!-- MOBILE NAVIGATION -->
+  <!-- =========================
+       MOBILE NAVIGATION
+  ========================== -->
+
   <nav class="mobile-nav">
 
     <button
       class="active"
       data-page="discover"
+      aria-label="Discover"
     >
       🏠
     </button>
 
-    <button data-page="live">
+    <button
+      data-page="live"
+      aria-label="Live"
+    >
       🔴
     </button>
 
-    <button data-page="premium">
+    <button
+      data-page="premium"
+      aria-label="Premium"
+    >
       👑
     </button>
 
-    <button data-page="wallet">
+    <button
+      data-page="wallet"
+      aria-label="Wallet"
+    >
       💰
     </button>
 
-    <button data-page="profile">
+    <button
+      data-page="profile"
+      aria-label="Profile"
+    >
       👤
     </button>
 
   </nav>
 
 
-  <!-- TOAST -->
+  <!-- =========================
+       TOAST
+  ========================== -->
+
   <div
     class="toast"
     id="toast"
+    role="status"
+    aria-live="polite"
   ></div>
 
 
-  <!-- FINAL JAVASCRIPT -->
+  <!-- =========================
+       MAIN JAVASCRIPT
+  ========================== -->
+
   <script>
     "use strict";
 
+    /*
+     * ==========================================
+     * SCANZY LIVE FRONTEND
+     * ==========================================
+     *
+     * Current version:
+     * - Frontend demo
+     * - Demo wallet
+     * - Demo gifts
+     * - Demo premium access
+     * - Demo live chat
+     * - Demo stream rooms
+     *
+     * Real authentication should be handled
+     * by js/auth.js and your backend/database.
+     */
+
     let coins = 1250;
 
+    let toastTimer = null;
+
+
     /*
+     * ==========================================
      * PAGE NAVIGATION
+     * ==========================================
      */
+
     function switchPage(pageName) {
 
-      document
-        .querySelectorAll(".page")
-        .forEach(page => {
-          page.classList.remove("active");
-        });
+      const pages =
+        document.querySelectorAll(".page");
+
+      pages.forEach(function(page) {
+        page.classList.remove("active");
+      });
+
 
       const target =
         document.getElementById(pageName);
+
 
       if (target) {
         target.classList.add("active");
       }
 
+
       document
         .querySelectorAll("[data-page]")
-        .forEach(button => {
+        .forEach(function(button) {
 
           button.classList.toggle(
             "active",
@@ -1993,6 +2444,7 @@
           );
 
         });
+
 
       window.scrollTo({
         top: 0,
@@ -2002,15 +2454,18 @@
 
 
     /*
+     * ==========================================
      * NAVIGATION BUTTONS
+     * ==========================================
      */
+
     document
       .querySelectorAll("[data-page]")
-      .forEach(button => {
+      .forEach(function(button) {
 
         button.addEventListener(
           "click",
-          () => {
+          function() {
 
             switchPage(
               button.getAttribute("data-page")
@@ -2023,8 +2478,11 @@
 
 
     /*
-     * OPEN LIVE STREAM
+     * ==========================================
+     * OPEN STREAM
+     * ==========================================
      */
+
     function openStream(
       creator,
       title,
@@ -2032,41 +2490,41 @@
     ) {
 
       const creatorElement =
-        document.getElementById(
-          "streamCreator"
-        );
+        document.getElementById("streamCreator");
 
       const avatarElement =
-        document.getElementById(
-          "streamAvatar"
-        );
+        document.getElementById("streamAvatar");
 
       const titleElement =
-        document.getElementById(
-          "streamTitle"
-        );
+        document.getElementById("streamTitle");
 
       const viewersElement =
-        document.getElementById(
-          "streamViewers"
-        );
+        document.getElementById("streamViewers");
 
 
       if (creatorElement) {
-        creatorElement.textContent = creator;
+
+        creatorElement.textContent =
+          String(creator || "Creator");
+
       }
 
 
       if (avatarElement) {
+
         avatarElement.textContent =
           String(creator || "C")
             .charAt(0)
             .toUpperCase();
+
       }
 
 
       if (titleElement) {
-        titleElement.textContent = title;
+
+        titleElement.textContent =
+          String(title || "Live Stream");
+
       }
 
 
@@ -2081,27 +2539,57 @@
 
       switchPage("live");
 
+
       showToast(
         "Joined " +
-        creator +
+        String(creator || "creator") +
         "'s live stream 🔴"
       );
     }
 
 
     /*
-     * SHOW GIFT PANEL
+     * ==========================================
+     * LIVE CARD CLICK EVENTS
+     * ==========================================
      */
+
+    document
+      .querySelectorAll(".live-card")
+      .forEach(function(card) {
+
+        card.addEventListener(
+          "click",
+          function() {
+
+            openStream(
+              card.dataset.creator,
+              card.dataset.title,
+              Number(card.dataset.viewers)
+            );
+
+          }
+        );
+
+      });
+
+
+    /*
+     * ==========================================
+     * GIFT PANEL
+     * ==========================================
+     */
+
     function showGiftPanel() {
 
       const panel =
-        document.getElementById(
-          "giftPanel"
-        );
+        document.getElementById("giftPanel");
+
 
       if (!panel) {
         return;
       }
+
 
       panel.scrollIntoView({
         behavior: "smooth",
@@ -2110,34 +2598,43 @@
     }
 
 
+    const giftButton =
+      document.getElementById("giftButton");
+
+
+    if (giftButton) {
+
+      giftButton.addEventListener(
+        "click",
+        showGiftPanel
+      );
+
+    }
+
+
     /*
-     * UPDATE ALL COIN DISPLAYS
+     * ==========================================
+     * COIN DISPLAY
+     * ==========================================
      */
+
     function updateCoins() {
 
       const formattedCoins =
-        coins.toLocaleString();
+        Number(coins).toLocaleString();
 
 
       const walletCoins =
-        document.getElementById(
-          "walletCoins"
-        );
+        document.getElementById("walletCoins");
 
       const sideCoins =
-        document.getElementById(
-          "sideCoins"
-        );
+        document.getElementById("sideCoins");
 
       const giftCoins =
-        document.getElementById(
-          "giftCoins"
-        );
+        document.getElementById("giftCoins");
 
       const profileCoinCount =
-        document.getElementById(
-          "profileCoinCount"
-        );
+        document.getElementById("profileCoinCount");
 
 
       if (walletCoins) {
@@ -2166,8 +2663,11 @@
 
 
     /*
+     * ==========================================
      * SEND GIFT
+     * ==========================================
      */
+
     function sendGift(
       name,
       price,
@@ -2177,7 +2677,10 @@
       price = Number(price);
 
 
-      if (!Number.isFinite(price) || price <= 0) {
+      if (
+        !Number.isFinite(price) ||
+        price <= 0
+      ) {
 
         showToast(
           "Invalid gift price."
@@ -2217,9 +2720,7 @@
 
       addTransaction(
         emoji,
-        name +
-          " sent to " +
-          creator,
+        name + " sent to " + creator,
         "-" + price,
         "negative"
       );
@@ -2237,8 +2738,35 @@
 
 
     /*
-     * UNLOCK PREMIUM
+     * GIFT BUTTON EVENTS
      */
+
+    document
+      .querySelectorAll(".gift")
+      .forEach(function(button) {
+
+        button.addEventListener(
+          "click",
+          function() {
+
+            sendGift(
+              button.dataset.giftName,
+              Number(button.dataset.giftPrice),
+              button.dataset.giftEmoji
+            );
+
+          }
+        );
+
+      });
+
+
+    /*
+     * ==========================================
+     * PREMIUM
+     * ==========================================
+     */
+
     function unlockPremium(
       room,
       price
@@ -2247,7 +2775,10 @@
       price = Number(price);
 
 
-      if (!Number.isFinite(price) || price <= 0) {
+      if (
+        !Number.isFinite(price) ||
+        price <= 0
+      ) {
 
         showToast(
           "Invalid premium price."
@@ -2275,8 +2806,7 @@
 
       addTransaction(
         "👑",
-        room +
-          " premium access",
+        room + " premium access",
         "-" + price,
         "negative"
       );
@@ -2291,8 +2821,34 @@
 
 
     /*
-     * ADD DEMO COINS
+     * PREMIUM BUTTON EVENTS
      */
+
+    document
+      .querySelectorAll(".unlock-btn")
+      .forEach(function(button) {
+
+        button.addEventListener(
+          "click",
+          function() {
+
+            unlockPremium(
+              button.dataset.room,
+              Number(button.dataset.price)
+            );
+
+          }
+        );
+
+      });
+
+
+    /*
+     * ==========================================
+     * ADD DEMO COINS
+     * ==========================================
+     */
+
     function addDemoCoins() {
 
       coins += 500;
@@ -2314,9 +2870,28 @@
     }
 
 
+    const addCoinsButton =
+      document.getElementById(
+        "addCoinsButton"
+      );
+
+
+    if (addCoinsButton) {
+
+      addCoinsButton.addEventListener(
+        "click",
+        addDemoCoins
+      );
+
+    }
+
+
     /*
-     * ADD TRANSACTION
+     * ==========================================
+     * TRANSACTIONS
+     * ==========================================
      */
+
     function addTransaction(
       icon,
       title,
@@ -2338,35 +2913,70 @@
       const item =
         document.createElement("div");
 
+
       item.className =
         "transaction";
 
 
-      item.innerHTML = `
-        <div class="transaction-left">
-          <div class="transaction-icon">
-            ${escapeHtml(String(icon))}
-          </div>
+      const left =
+        document.createElement("div");
 
-          <div>
-            <strong>
-              ${escapeHtml(String(title))}
-            </strong>
+      left.className =
+        "transaction-left";
 
-            <small>
-              Just now · Demo transaction
-            </small>
-          </div>
-        </div>
 
-        <div class="${escapeHtml(
-          String(className)
-        )}">
-          ${escapeHtml(
-            String(amount)
-          )} 🪙
-        </div>
-      `;
+      const iconElement =
+        document.createElement("div");
+
+      iconElement.className =
+        "transaction-icon";
+
+      iconElement.textContent =
+        String(icon);
+
+
+      const info =
+        document.createElement("div");
+
+
+      const strong =
+        document.createElement("strong");
+
+      strong.textContent =
+        String(title);
+
+
+      const small =
+        document.createElement("small");
+
+      small.textContent =
+        "Just now · Demo transaction";
+
+
+      info.appendChild(strong);
+      info.appendChild(small);
+
+
+      left.appendChild(iconElement);
+      left.appendChild(info);
+
+
+      const amountElement =
+        document.createElement("div");
+
+
+      amountElement.className =
+        className === "positive"
+          ? "positive"
+          : "negative";
+
+
+      amountElement.textContent =
+        String(amount) + " 🪙";
+
+
+      item.appendChild(left);
+      item.appendChild(amountElement);
 
 
       list.prepend(item);
@@ -2374,8 +2984,11 @@
 
 
     /*
-     * SEND CHAT MESSAGE
+     * ==========================================
+     * CHAT
+     * ==========================================
      */
+
     function sendMessage() {
 
       const input =
@@ -2384,7 +2997,13 @@
         );
 
 
-      if (!input) {
+      const chat =
+        document.getElementById(
+          "chatMessages"
+        );
+
+
+      if (!input || !chat) {
         return;
       }
 
@@ -2398,27 +3017,29 @@
       }
 
 
-      const chat =
-        document.getElementById(
-          "chatMessages"
-        );
-
-
-      if (!chat) {
-        return;
-      }
-
-
       const item =
         document.createElement("div");
+
 
       item.className =
         "message";
 
 
-      item.innerHTML =
-        "<b>Scanzy:</b> " +
-        escapeHtml(message);
+      const username =
+        document.createElement("b");
+
+      username.textContent =
+        "Scanzy:";
+
+
+      item.appendChild(username);
+
+
+      item.appendChild(
+        document.createTextNode(
+          " " + message
+        )
+      );
 
 
       chat.appendChild(item);
@@ -2432,9 +3053,22 @@
     }
 
 
-    /*
-     * CHAT ENTER KEY
-     */
+    const sendMessageButton =
+      document.getElementById(
+        "sendMessageButton"
+      );
+
+
+    if (sendMessageButton) {
+
+      sendMessageButton.addEventListener(
+        "click",
+        sendMessage
+      );
+
+    }
+
+
     const chatInput =
       document.getElementById(
         "chatInput"
@@ -2445,10 +3079,14 @@
 
       chatInput.addEventListener(
         "keydown",
-        event => {
+        function(event) {
 
           if (event.key === "Enter") {
+
+            event.preventDefault();
+
             sendMessage();
+
           }
 
         }
@@ -2458,67 +3096,11 @@
 
 
     /*
-     * ESCAPE HTML
+     * ==========================================
+     * SEARCH
+     * ==========================================
      */
-    function escapeHtml(text) {
 
-      const div =
-        document.createElement("div");
-
-      div.textContent =
-        String(text);
-
-      return div.innerHTML;
-    }
-
-
-    /*
-     * TOAST NOTIFICATIONS
-     */
-    let toastTimer;
-
-
-    function showToast(message) {
-
-      const toast =
-        document.getElementById(
-          "toast"
-        );
-
-
-      if (!toast) {
-        return;
-      }
-
-
-      toast.textContent =
-        message;
-
-
-      toast.classList.add(
-        "show"
-      );
-
-
-      clearTimeout(
-        toastTimer
-      );
-
-
-      toastTimer =
-        setTimeout(() => {
-
-          toast.classList.remove(
-            "show"
-          );
-
-        }, 3000);
-    }
-
-
-    /*
-     * SEARCH LIVE STREAMS
-     */
     const searchInput =
       document.getElementById(
         "searchInput"
@@ -2539,15 +3121,18 @@
 
           document
             .querySelectorAll(".live-card")
-            .forEach(card => {
+            .forEach(function(card) {
 
-              const text =
-                card.textContent
-                  .toLowerCase();
+              const searchText =
+                String(
+                  card.dataset.search ||
+                  card.textContent
+                )
+                .toLowerCase();
 
 
               card.style.display =
-                text.includes(query)
+                searchText.includes(query)
                   ? ""
                   : "none";
 
@@ -2560,13 +3145,302 @@
 
 
     /*
-     * INITIALIZE APP
+     * ==========================================
+     * LIKE
+     * ==========================================
      */
+
+    const likeButton =
+      document.getElementById(
+        "likeButton"
+      );
+
+
+    if (likeButton) {
+
+      likeButton.addEventListener(
+        "click",
+        function() {
+
+          showToast(
+            "You liked this stream ❤️"
+          );
+
+        }
+      );
+
+    }
+
+
+    /*
+     * ==========================================
+     * SHARE
+     * ==========================================
+     */
+
+    const shareButton =
+      document.getElementById(
+        "shareButton"
+      );
+
+
+    if (shareButton) {
+
+      shareButton.addEventListener(
+        "click",
+        async function() {
+
+          const shareData = {
+            title: "Scanzy Live",
+            text: "Watch this live stream on Scanzy Live!"
+          };
+
+
+          try {
+
+            if (
+              navigator.share &&
+              typeof navigator.share === "function"
+            ) {
+
+              await navigator.share(
+                shareData
+              );
+
+              return;
+            }
+
+          } catch (error) {
+
+            if (
+              error &&
+              error.name === "AbortError"
+            ) {
+              return;
+            }
+
+          }
+
+
+          showToast(
+            "Stream shared! 🚀"
+          );
+
+        }
+      );
+
+    }
+
+
+    /*
+     * ==========================================
+     * TOP BUTTONS
+     * ==========================================
+     */
+
+    const notificationButton =
+      document.getElementById(
+        "notificationButton"
+      );
+
+
+    if (notificationButton) {
+
+      notificationButton.addEventListener(
+        "click",
+        function() {
+
+          showToast(
+            "Notifications are coming soon 🔔"
+          );
+
+        }
+      );
+
+    }
+
+
+    const topProfileButton =
+      document.getElementById(
+        "topProfileButton"
+      );
+
+
+    if (topProfileButton) {
+
+      topProfileButton.addEventListener(
+        "click",
+        function() {
+
+          switchPage("profile");
+
+        }
+      );
+
+    }
+
+
+    const watchLiveButton =
+      document.getElementById(
+        "watchLiveButton"
+      );
+
+
+    if (watchLiveButton) {
+
+      watchLiveButton.addEventListener(
+        "click",
+        function() {
+
+          switchPage("live");
+
+        }
+      );
+
+    }
+
+
+    /*
+     * ==========================================
+     * WALLET HISTORY
+     * ==========================================
+     */
+
+    const historyButton =
+      document.getElementById(
+        "historyButton"
+      );
+
+
+    if (historyButton) {
+
+      historyButton.addEventListener(
+        "click",
+        function() {
+
+          showToast(
+            "Transaction history is shown below 📜"
+          );
+
+          const list =
+            document.getElementById(
+              "transactionList"
+            );
+
+
+          if (list) {
+
+            list.scrollIntoView({
+              behavior: "smooth",
+              block: "center"
+            });
+
+          }
+
+        }
+      );
+
+    }
+
+
+    /*
+     * ==========================================
+     * START STREAMING
+     * ==========================================
+     */
+
+    const startStreamingButton =
+      document.getElementById(
+        "startStreamingButton"
+      );
+
+
+    if (startStreamingButton) {
+
+      startStreamingButton.addEventListener(
+        "click",
+        function() {
+
+          showToast(
+            "Creator streaming setup will be added next 🔴"
+          );
+
+        }
+      );
+
+    }
+
+
+    /*
+     * ==========================================
+     * TOAST
+     * ==========================================
+     */
+
+    function showToast(message) {
+
+      const toast =
+        document.getElementById(
+          "toast"
+        );
+
+
+      if (!toast) {
+        return;
+      }
+
+
+      toast.textContent =
+        String(message);
+
+
+      toast.classList.add(
+        "show"
+      );
+
+
+      clearTimeout(
+        toastTimer
+      );
+
+
+      toastTimer =
+        setTimeout(
+          function() {
+
+            toast.classList.remove(
+              "show"
+            );
+
+          },
+          3000
+        );
+    }
+
+
+    /*
+     * ==========================================
+     * INITIALIZE APPLICATION
+     * ==========================================
+     */
+
     updateCoins();
 
     switchPage("discover");
-    <script src="js/auth.js"></script>
+
   </script>
+
+
+  <!--
+    IMPORTANT:
+    Authentication is loaded AFTER the main
+    JavaScript.
+
+    This prevents the old nested <script>
+    error that existed in the previous file.
+  -->
+
+  <script src="js/auth.js"></script>
 
 </body>
 </html>
