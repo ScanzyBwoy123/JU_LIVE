@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>JU-LIVE — Create Account</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+
+      font-family: Arial, Helvetica, sans-serif;
+      color: white;
+
+      background:
+        radial-gradient(
+          circle at 20% 20%,
+          rgba(255,45,120,.25),
+          transparent 30%
+        ),
+        radial-gradient(
+          circle at 80% 80%,
+          rgba(124,58,237,.25),
+          transparent 30%
+        ),
+        #08080d;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 450px;
+      padding: 32px;
+
+      border-radius: 24px;
+
+      background: rgba(18,18,26,.96);
+      border: 1px solid rgba(255,255,255,.09);
+
+      box-shadow: 0 25px 80px rgba(0,0,0,.45);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .logo-icon {
+      width: 58px;
+      height: 58px;
+
+      margin: 0 auto 12px;
+
+      display: grid;
+      place-items: center;
+
+      border-radius: 18px;
+
+      font-size: 28px;
+
+      background:
+        linear-gradient(
+          135deg,
+          #ff2d78,
+          #7c3aed
+        );
+    }
+
+    .logo h1 {
+      font-size: 28px;
+    }
+
+    .logo span {
+      color: #ff2d78;
+    }
+
+    .logo p {
+      margin-top: 7px;
+      color: #a0a0ae;
+      font-size: 14px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-size: 22px;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+
+      color: #d0d0da;
+
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    input,
+    select {
+      width: 100%;
+
+      padding: 14px;
+
+      border-radius: 12px;
+
+      border: 1px solid rgba(255,255,255,.1);
+
+      outline: none;
+
+      background: #09090e;
+      color: white;
+
+      font-size: 15px;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #ff2d78;
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    option {
+      background: #12121a;
+      color: white;
+    }
+
+    .age-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+
+      margin: 17px 0;
+
+      color: #a0a0ae;
+
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .age-box input {
+      width: auto;
+      margin-top: 3px;
+      accent-color: #ff2d78;
+    }
+
+    .create-btn {
+      width: 100%;
+
+      padding: 14px;
+
+      border: 0;
+      border-radius: 13px;
+
+      color: white;
+
+      font-size: 15px;
+      font-weight: bold;
+
+      cursor: pointer;
+
+      background:
+        linear-gradient(
+          135deg,
+          #ff2d78,
+          #7c3aed
+        );
+    }
+
+    .create-btn:active {
+      transform: scale(.98);
+    }
+
+    .message {
+      min-height: 20px;
+
+      margin-top: 14px;
+
+      text-align: center;
+
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .login {
+      margin-top: 22px;
+      padding-top: 20px;
+
+      text-align: center;
+
+      border-top: 1px solid rgba(255,255,255,.08);
+
+      color: #a0a0ae;
+
+      font-size: 14px;
+    }
+
+    .login a {
+      color: #ff2d78;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .back {
+      display: block;
+
+      margin-top: 20px;
+
+      text-align: center;
+
+      color: #777784;
+
+      text-decoration: none;
+
+      font-size: 13px;
+    }
+
+    .terms {
+      margin-top: 15px;
+
+      text-align: center;
+
+      color: #666672;
+
+      font-size: 11px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <div class="logo">
+
+      <div class="logo-icon">
+        🔴
+      </div>
+
+      <h1>
+        JU-<span>LIVE</span>
+      </h1>
+
+      <p>
+        Discover. Watch. Connect.
+      </p>
+
+    </div>
+
+
+    <h2>
+      Create your account 🚀
+    </h2>
+
+
+    <form id="registerForm">
+
+      <!-- NAME -->
+
+      <div class="field">
+
+        <label for="name">
+          Display name
+        </label>
+
+        <input
+          type="text"
+          id="name"
+          placeholder="Your name"
+          autocomplete="name"
+          maxlength="40"
+          required
+        >
+
+      </div>
+
+
+      <!-- USERNAME -->
+
+      <div class="field">
+
+        <label for="username">
+          Username
+        </label>
+
+        <input
+          type="text"
+          id="username"
+          placeholder="@username"
+          autocomplete="username"
+          maxlength="20"
+          required
+        >
+
+      </div>
+
+
+      <!-- EMAIL -->
+
+      <div class="field">
+
+        <label for="email">
+          Email address
+        </label>
+
+        <input
+          type="email"
+          id="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        >
+
+      </div>
+
+
+      <!-- PASSWORD -->
+
+      <div class="field">
+
+        <label for="password">
+          Password
+        </label>
+
+        <input
+          type="password"
+          id="password"
+          placeholder="Create a password"
+          autocomplete="new-password"
+          minlength="8"
+          required
+        >
+
+      </div>
+
+
+      <!-- CONFIRM PASSWORD -->
+
+      <div class="field">
+
+        <label for="confirmPassword">
+          Confirm password
+        </label>
+
+        <input
+          type="password"
+          id="confirmPassword"
+          placeholder="Enter password again"
+          autocomplete="new-password"
+          minlength="8"
+          required
+        >
+
+      </div>
+
+
+      <!-- ACCOUNT TYPE -->
+
+      <div class="field">
+
+        <label for="accountType">
+          Account type
+        </label>
+
+        <select id="accountType">
+
+          <option value="viewer">
+            Viewer
+          </option>
+
+          <option value="creator">
+            Creator
+          </option>
+
+        </select>
+
+      </div>
+
+
+      <!-- AGE -->
+
+      <div class="age-box">
+
+        <input
+          type="checkbox"
+          id="ageConfirm"
+          required
+        >
+
+        <label for="ageConfirm">
+          I confirm that I am at least 18 years old and that
+          the information I provide is accurate.
+        </label>
+
+      </div>
+
+
+      <!-- TERMS -->
+
+      <div class="age-box">
+
+        <input
+          type="checkbox"
+          id="termsConfirm"
+          required
+        >
+
+        <label for="termsConfirm">
+          I agree to the JU-LIVE Terms of Service and
+          Privacy Policy.
+        </label>
+
+      </div>
+
+
+      <button
+        class="create-btn"
+        type="submit"
+      >
+        🚀 Create Account
+      </button>
+
+
+      <div
+        class="message"
+        id="message"
+      ></div>
+
+    </form>
+
+
+    <div class="login">
+
+      Already have an account?
+
+      <a href="login.html">
+        Log in
+      </a>
+
+    </div>
+
+
+    <a
+      class="back"
+      href="index.html"
+    >
+      ← Back to JU-LIVE
+    </a>
+
+
+    <div class="terms">
+      Account creation and authentication will be connected
+      to the secure JU-LIVE backend in the next step.
+    </div>
+
+  </div>
+
+
+  <script>
+
+    const form =
+      document.getElementById("registerForm");
+
+    const message =
+      document.getElementById("message");
+
+
+    form.addEventListener(
+      "submit",
+      function(event) {
+
+        event.preventDefault();
+
+
+        const name =
+          document
+            .getElementById("name")
+            .value
+            .trim();
+
+
+        const username =
+          document
+            .getElementById("username")
+            .value
+            .trim();
+
+
+        const email =
+          document
+            .getElementById("email")
+            .value
+            .trim();
+
+
+        const password =
+          document
+            .getElementById("password")
+            .value;
+
+
+        const confirmPassword =
+          document
+            .getElementById("confirmPassword")
+            .value;
+
+
+        const ageConfirmed =
+          document
+            .getElementById("ageConfirm")
+            .checked;
+
+
+        const termsConfirmed =
+          document
+            .getElementById("termsConfirm")
+            .checked;
+
+
+        if (!name || !username || !email) {
+
+          showMessage(
+            "Please complete all required fields.",
+            "#ff617c"
+          );
+
+          return;
+        }
+
+
+        if (password.length < 8) {
+
+          showMessage(
+            "Password must contain at least 8 characters.",
+            "#ff617c"
+          );
+
+          return;
+        }
+
+
+        if (password !== confirmPassword) {
+
+          showMessage(
+            "Passwords do not match.",
+            "#ff617c"
+          );
+
+          return;
+        }
+
+
+        if (!ageConfirmed) {
+
+          showMessage(
+            "You must confirm that you are at least 18.",
+            "#ff617c"
+          );
+
+          return;
+        }
+
+
+        if (!termsConfirmed) {
+
+          showMessage(
+            "Please accept the Terms of Service.",
+            "#ff617c"
+          );
+
+          return;
+        }
+
+
+        /*
+          IMPORTANT:
+
+          This page does NOT create a real account yet.
+
+          Real account creation will be connected to
+          the secure JU-LIVE authentication backend
+          in the next step.
+
+          We do not store passwords in localStorage
+          or pretend that localStorage is secure
+          authentication.
+        */
+
+
+        showMessage(
+          "Registration form is ready. Secure account creation will be connected next.",
+          "#f5b942"
+        );
+
+      }
+    );
+
+
+    function showMessage(text, color) {
+
+      message.textContent = text;
+      message.style.color = color;
+
+    }
+
+  </script>
+
+</body>
+</html>
