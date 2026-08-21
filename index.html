@@ -1001,7 +1001,60 @@
 </head>
 
 <body>
+<!-- AUTHENTICATION BAR -->
+<div id="authBar" style="
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:999;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:10px;
+  padding:10px 18px;
+  background:rgba(8,8,13,.96);
+  border-bottom:1px solid rgba(255,255,255,.09);
+  backdrop-filter:blur(12px);
+">
 
+  <span id="authUser" style="
+    color:#a0a0ae;
+    font-size:13px;
+  "></span>
+
+  <a
+    id="loginButton"
+    href="auth.html"
+    style="
+      text-decoration:none;
+      color:white;
+      background:linear-gradient(135deg,#ff2d78,#7c3aed);
+      padding:9px 15px;
+      border-radius:10px;
+      font-weight:700;
+      font-size:13px;
+    "
+  >
+    Login / Create Account
+  </a>
+
+  <button
+    id="logoutButton"
+    style="
+      display:none;
+      border:1px solid rgba(255,255,255,.1);
+      background:#1a1a25;
+      color:white;
+      padding:9px 15px;
+      border-radius:10px;
+      cursor:pointer;
+    "
+  >
+    Logout
+  </button>
+
+</div>
   <div class="app">
 
     <!-- DESKTOP NAVIGATION -->
