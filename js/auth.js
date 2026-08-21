@@ -1,282 +1,221 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+"use strict";
 
-  <title>JU-LIVE — Login</title>
+/*
+ * JU LIVE Authentication
+ * Step 1: Local account system
+ *
+ * NOTE:
+ * This is the first frontend authentication layer.
+ * Later we can connect it to a real backend/database provider.
+ */
 
-  <style>
-    :root {
-      --bg: #08080d;
-      --panel: #12121a;
-      --text: #ffffff;
-      --muted: #a0a0ae;
-      --pink: #ff2d78;
-      --purple: #7c3aed;
-      --border: rgba(255,255,255,.09);
-    }
+const JU_AUTH_KEY = "ju_live_users";
+const JU_SESSION_KEY = "ju_live_session";
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+function getUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(JU_AUTH_KEY)) || [];
+  } catch (error) {
+    return [];
+  }
+}
 
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(255,45,120,.18), transparent 30%),
-        radial-gradient(circle at 80% 80%, rgba(124,58,237,.20), transparent 30%),
-        var(--bg);
-      color: var(--text);
-      font-family: Arial, Helvetica, sans-serif;
-    }
+function saveUsers(users) {
+  localStorage.setItem(JU_AUTH_KEY, JSON.stringify(users));
+}
 
-    .auth-card {
-      width: 100%;
-      max-width: 430px;
-      padding: 32px;
-      border-radius: 25px;
-      background: rgba(18,18,26,.95);
-      border: 1px solid var(--border);
-      box-shadow: 0 25px 80px rgba(0,0,0,.45);
-    }
+function createAccount(name, email, password) {
+  name = String(name || "").trim();
+  email = String(email || "").trim().toLowerCase();
+  password = String(password || "");
 
-    .logo {
-      width: 58px;
-      height: 58px;
-      display: grid;
-      place-items: center;
-      margin: 0 auto 18px;
-      border-radius: 18px;
-      font-size: 27px;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      box-shadow: 0 10px 35px rgba(255,45,120,.25);
-    }
+  if (!name || !email || !password) {
+    return {
+      success: false,
+      message: "Please complete all fields."
+    };
+  }
 
-    h1 {
-      text-align: center;
-      font-size: 29px;
-      margin-bottom: 8px;
-    }
+  if (password.length < 6) {
+    return {
+      success: false,
+      message: "Password must contain at least 6 characters."
+    };
+  }
 
-    .subtitle {
-      text-align: center;
-      color: var(--muted);
-      line-height: 1.5;
-      margin-bottom: 28px;
-    }
+  const users = getUsers();
 
-    label {
-      display: block;
-      margin: 16px 0 7px;
-      font-size: 13px;
-      font-weight: bold;
-    }
+  if (users.some(user => user.email === email)) {
+    return {
+      success: false,
+      message: "An account with this email already exists."
+    };
+  }
 
-    input {
-      width: 100%;
-      padding: 14px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      outline: none;
-      background: #09090e;
-      color: white;
-      font-size: 15px;
-    }
+  const user = {
+    id: "user_" + Date.now(),
+    name,
+    email,
+    password,
+    createdAt: new Date().toISOString(),
+    ageVerified: false,
+    premium: false
+  };
 
-    input:focus {
-      border-color: var(--pink);
-    }
+  users.push(user);
+  saveUsers(users);
 
-    .login-btn {
-      width: 100%;
-      border: 0;
-      padding: 15px;
-      margin-top: 23px;
-      border-radius: 14px;
-      color: white;
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 800;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-    }
+  return {
+    success: true,
+    message: "Account created successfully.",
+    user
+  };
+}
 
-    .message {
-      min-height: 20px;
-      margin-top: 14px;
-      text-align: center;
-      font-size: 13px;
-      color: #ff7899;
-    }
+function login(email, password) {
+  email = String(email || "").trim().toLowerCase();
+  password = String(password || "");
 
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 25px 0;
-      color: #666675;
-      font-size: 12px;
-    }
+  const users = getUsers();
 
-    .divider::before,
-    .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
+  const user = users.find(
+    account =>
+      account.email === email &&
+      account.password === password
+  );
 
-    .create-link {
-      display: block;
-      text-align: center;
-      color: white;
-      text-decoration: none;
-      padding: 13px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: rgba(255,255,255,.04);
-    }
+  if (!user) {
+    return {
+      success: false,
+      message: "Incorrect email or password."
+    };
+  }
 
-    .create-link:hover {
-      border-color: var(--pink);
-    }
+  localStorage.setItem(
+    JU_SESSION_KEY,
+    JSON.stringify({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      ageVerified: user.ageVerified,
+      premium: user.premium
+    })
+  );
 
-    .back {
-      display: block;
-      margin-top: 20px;
-      text-align: center;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 13px;
-    }
+  return {
+    success: true,
+    message: "Login successful.",
+    user
+  };
+}
 
-    .back:hover {
-      color: white;
-    }
+function logout() {
+  localStorage.removeItem(JU_SESSION_KEY);
+}
 
-    .demo-note {
-      margin-top: 22px;
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(245,185,66,.08);
-      border: 1px solid rgba(245,185,66,.15);
-      color: #d6c58e;
-      font-size: 11px;
-      line-height: 1.5;
-      text-align: center;
-    }
-  </style>
-</head>
+function getCurrentUser() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(JU_SESSION_KEY)
+    );
+  } catch (error) {
+    return null;
+  }
+}
 
-<body>
+function isLoggedIn() {
+  return !!getCurrentUser();
+}
 
-  <main class="auth-card">
+function requireLogin() {
+  if (!isLoggedIn()) {
+    return false;
+  }
 
-    <div class="logo">🔴</div>
+  return true;
+}
 
-    <h1>Welcome to JU-LIVE</h1>
+function setAgeVerified(value) {
+  const user = getCurrentUser();
 
-    <p class="subtitle">
-      Sign in to watch live streams, send gifts,
-      access premium rooms and manage your account.
-    </p>
+  if (!user) {
+    return false;
+  }
 
-    <form id="loginForm">
+  const users = getUsers();
 
-      <label for="email">Email address</label>
-      <input
-        id="email"
-        type="email"
-        placeholder="you@example.com"
-        autocomplete="email"
-        required
-      >
+  const index = users.findIndex(
+    account => account.id === user.id
+  );
 
-      <label for="password">Password</label>
-      <input
-        id="password"
-        type="password"
-        placeholder="Enter your password"
-        autocomplete="current-password"
-        required
-      >
+  if (index === -1) {
+    return false;
+  }
 
-      <button class="login-btn" type="submit">
-        🔐 Login
-      </button>
+  users[index].ageVerified = Boolean(value);
+  saveUsers(users);
 
-    </form>
+  user.ageVerified = Boolean(value);
 
-    <div class="message" id="message"></div>
+  localStorage.setItem(
+    JU_SESSION_KEY,
+    JSON.stringify(user)
+  );
 
-    <div class="divider">OR</div>
+  return true;
+}
 
-    <a class="create-link" href="register.html">
-      ✨ Create a JU-LIVE Account
-    </a>
+function isAgeVerified() {
+  const user = getCurrentUser();
 
-    <a class="back" href="index.html">
-      ← Back to JU-LIVE
-    </a>
+  return !!(user && user.ageVerified);
+}
 
-    <div class="demo-note">
-      Account authentication is being built in stages.
-      This page is the login interface for the JU-LIVE authentication system.
-    </div>
+function setPremiumStatus(value) {
+  const user = getCurrentUser();
 
-  </main>
+  if (!user) {
+    return false;
+  }
 
-  <script src="js/auth.js"></script>
+  const users = getUsers();
 
-  <script>
-    const loginForm = document.getElementById("loginForm");
-    const message = document.getElementById("message");
+  const index = users.findIndex(
+    account => account.id === user.id
+  );
 
-    loginForm.addEventListener("submit", function(event) {
-      event.preventDefault();
+  if (index === -1) {
+    return false;
+  }
 
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
+  users[index].premium = Boolean(value);
+  saveUsers(users);
 
-      if (!email || !password) {
-        message.textContent = "Please enter your email and password.";
-        return;
-      }
+  user.premium = Boolean(value);
 
-      /*
-       * Temporary frontend login.
-       *
-       * Real password authentication will be connected
-       * to the backend/auth provider in the next stages.
-       */
+  localStorage.setItem(
+    JU_SESSION_KEY,
+    JSON.stringify(user)
+  );
 
-      const user = {
-        email: email,
-        name: email.split("@")[0],
-        loggedIn: true,
-        loginAt: new Date().toISOString()
-      };
+  return true;
+}
 
-      if (window.JULiveAuth) {
-        JULiveAuth.saveCurrentUser(user);
-      } else {
-        localStorage.setItem("ju_live_auth", JSON.stringify(user));
-      }
+function hasPremiumAccess() {
+  const user = getCurrentUser();
 
-      message.style.color = "#22c55e";
-      message.textContent = "Login successful. Opening JU-LIVE...";
+  return !!(user && user.premium);
+}
 
-      setTimeout(() => {
-        window.location.href = "index.html";
-      }, 800);
-    });
-  </script>
-
-</body>
-</html>c
+window.JULiveAuth = {
+  createAccount,
+  login,
+  logout,
+  getCurrentUser,
+  isLoggedIn,
+  requireLogin,
+  setAgeVerified,
+  isAgeVerified,
+  setPremiumStatus,
+  hasPremiumAccess
+};
