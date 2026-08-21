@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JU LIVE — Login</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: white;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,45,120,.25), transparent 30%),
+        radial-gradient(circle at 80% 80%, rgba(124,58,237,.25), transparent 30%),
+        #08080d;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      padding: 30px;
+      border-radius: 26px;
+      background: rgba(18,18,26,.96);
+      border: 1px solid rgba(255,255,255,.1);
+      box-shadow: 0 25px 80px rgba(0,0,0,.45);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .logo-icon {
+      width: 60px;
+      height: 60px;
+      margin: auto;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      font-size: 28px;
+      background: linear-gradient(135deg,#ff2d78,#7c3aed);
+    }
+
+    .logo h1 {
+      margin: 12px 0 5px;
+      font-size: 28px;
+    }
+
+    .logo span {
+      color: #ff2d78;
+    }
+
+    .logo p {
+      color: #a0a0ae;
+      margin: 0;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 5px;
+      margin-bottom: 22px;
+      border-radius: 13px;
+      background: #0b0b11;
+    }
+
+    .tab {
+      border: 0;
+      padding: 12px;
+      border-radius: 10px;
+      color: #a0a0ae;
+      background: transparent;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .tab.active {
+      color: white;
+      background: #7c3aed;
+    }
+
+    .form {
+      display: none;
+    }
+
+    .form.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      font-size: 13px;
+      color: #d5d5df;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 12px;
+      outline: none;
+      color: white;
+      background: #09090e;
+    }
+
+    input:focus {
+      border-color: #7c3aed;
+    }
+
+    .main-btn {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      border: 0;
+      border-radius: 13px;
+      color: white;
+      cursor: pointer;
+      font-weight: 800;
+      background: linear-gradient(135deg,#ff2d78,#7c3aed);
+    }
+
+    .message {
+      min-height: 20px;
+      margin-top: 14px;
+      text-align: center;
+      font-size: 13px;
+      color: #ff718f;
+    }
+
+    .back {
+      display: block;
+      margin-top: 20px;
+      text-align: center;
+      color: #a0a0ae;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .back:hover {
+      color: white;
+    }
+
+    .age-box {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      margin-top: 15px;
+      color: #a0a0ae;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .age-box input {
+      width: auto;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="auth-card">
+
+    <div class="logo">
+      <div class="logo-icon">🔴</div>
+      <h1>JU <span>LIVE</span></h1>
+      <p>Discover. Watch. Connect.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showForm('login')">
+        Login
+      </button>
+
+      <button class="tab" onclick="showForm('register')">
+        Create Account
+      </button>
+    </div>
+
+    <!-- LOGIN -->
+
+    <form id="loginForm" class="form active">
+
+      <label>Email</label>
+      <input
+        id="loginEmail"
+        type="email"
+        placeholder="you@example.com"
+        required
+      >
+
+      <label>Password</label>
+      <input
+        id="loginPassword"
+        type="password"
+        placeholder="Your password"
+        required
+      >
+
+      <button class="main-btn" type="submit">
+        Login
+      </button>
+
+    </form>
+
+    <!-- REGISTER -->
+
+    <form id="registerForm" class="form">
+
+      <label>Display Name</label>
+      <input
+        id="registerName"
+        type="text"
+        placeholder="Your name"
+        required
+      >
+
+      <label>Email</label>
+      <input
+        id="registerEmail"
+        type="email"
+        placeholder="you@example.com"
+        required
+      >
+
+      <label>Password</label>
+      <input
+        id="registerPassword"
+        type="password"
+        placeholder="At least 6 characters"
+        minlength="6"
+        required
+      >
+
+      <label>Confirm Password</label>
+      <input
+        id="confirmPassword"
+        type="password"
+        placeholder="Repeat your password"
+        minlength="6"
+        required
+      >
+
+      <label class="age-box">
+        <input id="ageCheck" type="checkbox" required>
+        <span>
+          I confirm that I meet the age requirements for JU LIVE.
+        </span>
+      </label>
+
+      <button class="main-btn" type="submit">
+        Create Account
+      </button>
+
+    </form>
+
+    <div class="message" id="message"></div>
+
+    <a class="back" href="index.html">
+      ← Back to JU LIVE
+    </a>
+
+  </main>
+
+  <script src="js/auth.js"></script>
+
+  <script>
+
+    function showForm(type) {
+
+      document
+        .getElementById("loginForm")
+        .classList.toggle("active", type === "login");
+
+      document
+        .getElementById("registerForm")
+        .classList.toggle("active", type === "register");
+
+      document
+        .querySelectorAll(".tab")
+        .forEach((tab, index) => {
+          tab.classList.toggle(
+            "active",
+            (type === "login" && index === 0) ||
+            (type === "register" && index === 1)
+          );
+        });
+
+      document.getElementById("message").textContent = "";
+    }
+
+
+    function showMessage(text, success = false) {
+
+      const message = document.getElementById("message");
+
+      message.textContent = text;
+
+      message.style.color =
+        success ? "#22c55e" : "#ff718f";
+    }
+
+
+    document
+      .getElementById("loginForm")
+      .addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const email =
+          document.getElementById("loginEmail").value;
+
+        const password =
+          document.getElementById("loginPassword").value;
+
+        const result =
+          window.JULiveAuth.login(email, password);
+
+        if (!result.success) {
+          showMessage(result.message);
+          return;
+        }
+
+        showMessage(
+          "Login successful! Opening JU LIVE...",
+          true
+        );
+
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 800);
+      });
+
+
+    document
+      .getElementById("registerForm")
+      .addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const name =
+          document.getElementById("registerName").value;
+
+        const email =
+          document.getElementById("registerEmail").value;
+
+        const password =
+          document.getElementById("registerPassword").value;
+
+        const confirmPassword =
+          document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+          showMessage("Passwords do not match.");
+          return;
+        }
+
+        const result =
+          window.JULiveAuth.createAccount(
+            name,
+            email,
+            password
+          );
+
+        if (!result.success) {
+          showMessage(result.message);
+          return;
+        }
+
+        showMessage(
+          "Account created! You can now log in.",
+          true
+        );
+
+        document.getElementById("registerForm").reset();
+
+        setTimeout(() => {
+          showForm("login");
+
+          document.getElementById("loginEmail").value =
+            email;
+        }, 900);
+      });
+
+  </script>
+
+</body>
+</html>
