@@ -111,3 +111,39 @@ begin
     alter publication supabase_realtime add table ju_live.direct_messages;
   end if;
 end $$;
+
+-- Private conversation attachments
+alter table ju_live.direct_messages alter column body drop not null;
+alter table ju_live.direct_messages add column if not exists attachment_path text;
+alter table ju_live.direct_messages add column if not exists attachment_name text;
+alter table ju_live.direct_messages add column if not exists attachment_mime text;
+alter table ju_live.direct_messages add column if not exists attachment_size bigint;
+alter table ju_live.direct_messages drop constraint if exists direct_messages_body_check;
+alter table ju_live.direct_messages add constraint direct_messages_content_check check (
+  (body is not null and char_length(btrim(body)) between 1 and 2000 and attachment_path is null)
+  or
+  (body is null and attachment_path is not null and attachment_name is not null and attachment_mime is not null and attachment_size between 1 and 26214400)
+  or
+  (body is not null and char_length(btrim(body)) between 1 and 2000 and attachment_path is not null and attachment_name is not null and attachment_mime is not null and attachment_size between 1 and 26214400)
+);
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('ju-live-message-files','ju-live-message-files',false,26214400,
+array['image/jpeg','image/png','image/gif','image/webp','image/heic','image/heif','video/mp4','video/webm','video/quicktime','application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+on conflict (id) do update set public=false,file_size_limit=26214400,allowed_mime_types=excluded.allowed_mime_types;
+drop policy if exists "JU Live conversation members can view attachments" on storage.objects;
+create policy "JU Live conversation members can view attachments" on storage.objects
+for select to authenticated using (
+ bucket_id='ju-live-message-files'
+ and exists (select 1 from ju_live.direct_conversations c where c.id::text=(storage.foldername(name))[1]
+ and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id))
+);
+drop policy if exists "JU Live members can upload their attachments" on storage.objects;
+create policy "JU Live members can upload their attachments" on storage.objects
+for insert to authenticated with check (
+ bucket_id='ju-live-message-files' and (storage.foldername(name))[2]=(select auth.uid())::text
+ and exists (select 1 from ju_live.direct_conversations c where c.id::text=(storage.foldername(name))[1]
+ and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id))
+);
+drop policy if exists "JU Live users can delete their own attachments" on storage.objects;
+create policy "JU Live users can delete their own attachments" on storage.objects
+for delete to authenticated using (bucket_id='ju-live-message-files' and (storage.foldername(name))[2]=(select auth.uid())::text);
