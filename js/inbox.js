@@ -24,6 +24,7 @@ let activeCall = null;
 let activeCallRoom = null;
 let callLocalTracks = [];
 let joiningCallId = null;
+let callStatusPollTimer = null;
 
 function setStatus(message, error = false) {
   statusLine.textContent = message || "";
@@ -619,10 +620,12 @@ function showCallOverlay(title,subtitle,buttons=[]) {
     button.addEventListener("click",action);
     $("callActionButtons").appendChild(button);
   });
+  document.body.classList.add("call-active");
   $("callOverlay").classList.add("show");
 }
 function hideCallOverlay() {
   $("callOverlay").classList.remove("show");
+  document.body.classList.remove("call-active");
   $("callMedia").replaceChildren();
   const placeholder = document.createElement("div");
   placeholder.id = "callMediaPlaceholder";
@@ -637,42 +640,102 @@ async function callRequest(payload) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+function handleCallStatusUpdate(updated) {
+  if (!updated || activeCall?.id !== updated.id) return;
+  activeCall = updated;
+  if (updated.status === "accepted") joinCall(updated).catch(showCallError);
+  else if (["rejected","ended","missed"].includes(updated.status)) {
+    const message = updated.status === "rejected" ? "The call was declined." : updated.status === "missed" ? "The call was missed." : "The call has ended.";
+    cleanupCall(message);
+  }
+}
 function watchActiveCall(callId) {
   if (activeCallChannel) inboxClient.removeChannel(activeCallChannel);
+  if (callStatusPollTimer) clearInterval(callStatusPollTimer);
   activeCallChannel = inboxClient.channel("ju-live-call-"+callId)
     .on("postgres_changes",{event:"UPDATE",schema:"ju_live",table:"call_sessions",filter:"id=eq."+callId},payload => {
-      const updated = payload.new;
-      if (activeCall?.id !== updated.id) return;
-      activeCall = updated;
-      if (updated.status === "accepted") joinCall(updated).catch(showCallError);
-      else if (["rejected","ended","missed"].includes(updated.status)) {
-        const message = updated.status === "rejected" ? "The call was declined." : updated.status === "missed" ? "The call was missed." : "The call has ended.";
-        cleanupCall(message);
+      handleCallStatusUpdate(payload.new);
+    }).subscribe(status => {
+      if (status === "SUBSCRIBED") {
+        inboxClient.schema("ju_live").from("call_sessions").select("*").eq("id",callId).maybeSingle()
+          .then(({data,error}) => { if (!error && data) handleCallStatusUpdate(data); });
       }
-    }).subscribe();
+    });
+  callStatusPollTimer = setInterval(async () => {
+    if (activeCall?.id !== callId) return;
+    const {data,error} = await inboxClient.schema("ju_live").from("call_sessions")
+      .select("*").eq("id",callId).maybeSingle();
+    if (!error && data) handleCallStatusUpdate(data);
+  },2000);
 }
-function showCallError(error) {
-  setStatus(error?.message || "The call could not connect.",true);
-  cleanupCall("Call connection failed.");
+async function prepareCallMedia(callType) {
+  if (!window.LivekitClient) throw new Error("The calling service has not loaded. Refresh the inbox.");
+  callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
+  callLocalTracks = [];
+  try {
+    const audioTrack = await LivekitClient.createLocalAudioTrack({
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true
+    });
+    callLocalTracks.push(audioTrack);
+    if (callType === "video") {
+      const videoTrack = await LivekitClient.createLocalVideoTrack({
+        facingMode:"user",
+        resolution:{width:640,height:480}
+      });
+      callLocalTracks.push(videoTrack);
+    }
+  } catch (error) {
+    callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
+    callLocalTracks = [];
+    throw error;
+  }
+}
+async function showCallError(error) {
+  const message = error?.message || "Check camera, microphone and internet permissions, then try again.";
+  const callId = activeCall?.id;
+  if (callId) {
+    try { await callRequest({action:"respond-call",callId,decision:"end"}); } catch (_) {}
+  }
+  if (activeCallRoom) {
+    try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
+    activeCallRoom = null;
+  }
+  callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
+  callLocalTracks = [];
+  activeCall = null;
+  joiningCallId = null;
+  if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
+  if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
+  setStatus(message,true);
+  showCallOverlay("Call connection failed",message,[
+    {label:"Close",className:"end-call",action:() => cleanupCall("")}
+  ]);
 }
 async function startCall(callType) {
   if (!currentConversation || activeCall) return;
+  showCallOverlay(callType === "video" ? "Preparing video call…" : "Preparing audio call…",
+    "Allow JU-LIVE to use your camera and microphone.",[]);
   try {
+    await prepareCallMedia(callType);
     const data = await callRequest({action:"start-call",conversationId:currentConversation.id,callType});
     activeCall = data.call;
-    showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…","Calling "+(currentPerson.display_name || currentPerson.username)+".",[
-      {label:"End call",className:"end-call",action:endCall}
-    ]);
+    showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…",
+      "Calling "+(currentPerson?.display_name || currentPerson?.username || "your contact")+".",[
+        {label:"End call",className:"end-call",action:endCall}
+      ]);
     watchActiveCall(activeCall.id);
-  } catch (error) { setStatus(error.message || "Could not start the call.",true); }
+  } catch (error) { await showCallError(error); }
 }
 async function acceptIncomingCall() {
   if (!activeCall || activeCall.status !== "ringing") return;
+  const incoming = activeCall;
+  showCallOverlay("Preparing call…","Allow JU-LIVE to use your camera and microphone.",[]);
   try {
-    await callRequest({action:"respond-call",callId:activeCall.id,decision:"accept"});
-    activeCall.status = "accepted";
+    await prepareCallMedia(incoming.call_type);
+    await callRequest({action:"respond-call",callId:incoming.id,decision:"accept"});
+    activeCall = {...incoming,status:"accepted"};
     await joinCall(activeCall);
-  } catch (error) { setStatus(error.message || "Could not answer the call.",true); cleanupCall("Unable to answer."); }
+  } catch (error) { await showCallError(error); }
 }
 async function declineIncomingCall() {
   if (!activeCall) return;
@@ -685,6 +748,7 @@ async function joinCall(call) {
   joiningCallId = call.id;
   try {
     if (!window.LivekitClient) throw new Error("The calling service has not loaded. Refresh the inbox.");
+    if (!callLocalTracks.some(track => track.kind === "audio")) await prepareCallMedia(call.call_type);
     const data = await callRequest({action:"call-token",callId:call.id});
     const room = new LivekitClient.Room({adaptiveStream:true,dynacast:true});
     activeCallRoom = room;
@@ -693,30 +757,35 @@ async function joinCall(call) {
       if (element instanceof HTMLVideoElement) {
         element.autoplay = true;
         element.playsInline = true;
+        element.setAttribute("playsinline","");
         element.className = "call-remote-video";
       } else if (element instanceof HTMLAudioElement) {
         element.autoplay = true;
+        element.setAttribute("playsinline","");
       }
       $("callMedia").appendChild(element);
       $("callMediaPlaceholder")?.remove();
+      if (element instanceof HTMLVideoElement) element.play().catch(() => {});
+    });
+    room.on(LivekitClient.RoomEvent.TrackUnsubscribed,(track) => {
+      track.detach().forEach(element => element.remove());
     });
     room.on(LivekitClient.RoomEvent.Disconnected,() => {
       if (activeCallRoom === room) cleanupCall("Call disconnected.");
     });
+    room.prepareConnection(data.serverUrl,data.token);
     await room.connect(data.serverUrl,data.token);
-    const audioTrack = await LivekitClient.createLocalAudioTrack();
-    callLocalTracks.push(audioTrack);
-    await room.localParticipant.publishTrack(audioTrack);
-    if (call.call_type === "video") {
-      const videoTrack = await LivekitClient.createLocalVideoTrack({facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480}});
-      callLocalTracks.push(videoTrack);
-      await room.localParticipant.publishTrack(videoTrack);
-      const localVideo = videoTrack.attach();
+    for (const track of callLocalTracks) await room.localParticipant.publishTrack(track);
+    const localVideoTrack = callLocalTracks.find(track => track.kind === "video");
+    if (localVideoTrack) {
+      const localVideo = localVideoTrack.attach();
       localVideo.className = "call-local-video";
       localVideo.muted = true;
       localVideo.playsInline = true;
+      localVideo.setAttribute("playsinline","");
       $("callMedia").appendChild(localVideo);
       $("callMediaPlaceholder")?.remove();
+      localVideo.play().catch(() => {});
     }
     const name = currentPerson?.display_name || currentPerson?.username || "JU-LIVE user";
     $("callTitle").textContent = call.call_type === "video" ? "Video call" : "Audio call";
@@ -751,8 +820,11 @@ async function joinCall(call) {
     end.addEventListener("click",endCall);
     $("callActionButtons").appendChild(end);
   } catch (error) {
-    if (activeCallRoom) { activeCallRoom.disconnect(); activeCallRoom = null; }
-    callLocalTracks.forEach(track => track.stop());
+    if (activeCallRoom) {
+      try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
+      activeCallRoom = null;
+    }
+    callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
     callLocalTracks = [];
     throw error;
   } finally { joiningCallId = null; }
@@ -765,11 +837,15 @@ async function endCall() {
   cleanupCall("Call ended.");
 }
 function cleanupCall(message) {
-  if (activeCallRoom) { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); activeCallRoom = null; }
+  if (activeCallRoom) {
+    try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
+    activeCallRoom = null;
+  }
   callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
   callLocalTracks = [];
   activeCall = null;
   joiningCallId = null;
+  if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
   if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
   hideCallOverlay();
   if (message) setStatus(message);
@@ -783,7 +859,7 @@ function listenForIncomingCalls() {
       try { await loadProfiles([payload.new.caller_id]); } catch (_) {}
       const caller = profilesById.get(payload.new.caller_id);
       const callerName = caller?.display_name || caller?.username || "JU-LIVE user";
-      showCallOverlay(payload.new.call_type === "video" ? "Incoming video call" : "Incoming audio call","Call from "+callerName,[
+      showCallOverlay(payload.new.call_type === "video" ? "Incoming video call" : "Incoming audio call","Call from "+callerName, [
         {label:"Decline",className:"decline-call",action:declineIncomingCall},
         {label:"Accept",className:"accept-call",action:acceptIncomingCall}
       ]);
