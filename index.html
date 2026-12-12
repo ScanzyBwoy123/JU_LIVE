@@ -1170,8 +1170,8 @@
     .floating-live-reaction { position:absolute; z-index:9; left:var(--reaction-x,50%); top:var(--reaction-y,65%); pointer-events:none; font-size:var(--reaction-size,24px); line-height:1; filter:drop-shadow(0 2px 5px rgba(0,0,0,.22)); transform-origin:center; animation:liveReactionFlow var(--reaction-duration,1.12s) cubic-bezier(.18,.68,.25,1) forwards; will-change:transform,opacity; }
     @keyframes liveReactionFlow { 0% { opacity:0; transform:translate(-50%,0) scale(.72) rotate(-5deg); } 10% { opacity:1; transform:translate(-50%,-5px) scale(1) rotate(3deg); } 72% { opacity:.92; transform:translate(calc(-50% + var(--reaction-drift,0px)*.65),-94px) scale(1.04) rotate(-3deg); } 100% { opacity:0; transform:translate(calc(-50% + var(--reaction-drift,0px)),-132px) scale(.92) rotate(5deg); } }
     #live .live-creator-header { position:absolute; z-index:11; top:max(18px,env(safe-area-inset-top)); left:14px; display:flex; align-items:center; gap:9px; max-width:calc(100% - 90px); padding:7px 12px 7px 7px; border:1px solid rgba(255,255,255,.14); border-radius:999px; background:rgba(8,8,13,.58); backdrop-filter:blur(12px); box-shadow:0 4px 18px rgba(0,0,0,.2); pointer-events:none; }
-    #live .live-creator-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; font-size:15px; font-weight:800; }
-    #live .live-creator-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    #live .live-creator-avatar { position:relative; width:38px; height:38px; flex:0 0 38px; display:block; overflow:hidden; border-radius:50%; background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; font-size:15px; font-weight:800; }
+    #live .live-creator-avatar img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; border-radius:50%; }
     #live .live-creator-avatar [hidden] { display:none !important; }
     #live .live-creator-avatar span { display:block; }
     #live .live-creator-details { min-width:0; display:flex; flex-direction:column; gap:2px; color:#fff; text-shadow:0 1px 5px #000; }
@@ -1491,27 +1491,6 @@
                 <button id="toggleMicButton" type="button" aria-label="Toggle microphone" title="Toggle microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
                 <button id="endLiveButton" class="end-live" type="button" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End Live</button>
               </div>
-
-              <div class="stage-content">
-
-                <div>
-
-                  <div
-                    class="big-avatar"
-                    id="streamAvatar"
-                  >
-                    A
-                  </div>
-
-
-                  <p>
-                    Live video connection will appear here
-                  </p>
-
-                </div>
-
-              </div>
-
 
               <div class="stage-overlay">
 
@@ -2133,7 +2112,7 @@
         <p class="studio-status" id="studioStatus">Enable your camera and microphone when you are ready.</p>
         <div class="studio-actions">
           <button class="secondary-btn" id="cancelStudioButton" type="button">Cancel</button>
-          <button class="primary-btn" id="goLiveButton" type="button" onclick="window.JULiveStartBroadcast && window.JULiveStartBroadcast(event)">Go Live</button>
+          <button class="primary-btn" id="goLiveButton" type="button" >Go Live</button>
         </div>
       </div>
     </section>
@@ -3120,7 +3099,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=17"></script>
+  <script src="js/livekit.js?v=18"></script>
 
 </body>
 </html>
