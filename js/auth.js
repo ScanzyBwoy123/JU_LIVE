@@ -134,16 +134,13 @@ function setPremiumStatus() {
 
 async function juRefreshAuthBar() {
   const user = await getCurrentUser();
-  const userLabel = document.getElementById("authUser");
   const loginButton = document.getElementById("loginButton");
-  const logoutButton = document.getElementById("logoutButton");
 
-  if (userLabel) userLabel.textContent = user ? (user.user_metadata?.full_name || user.email) : "";
 
   const topAvatar = document.getElementById("topProfileAvatar");
   const topName = document.getElementById("topProfileName");
   if (topAvatar) {
-    topAvatar.textContent = user ? (user.user_metadata?.full_name || user.email || "J").charAt(0).toUpperCase() : "S";
+    topAvatar.textContent = user ? (user.user_metadata?.full_name || "J").charAt(0).toUpperCase() : "S";
     topAvatar.style.backgroundImage = "";
     topAvatar.style.backgroundSize = "cover";
     topAvatar.style.backgroundPosition = "center";
@@ -151,13 +148,13 @@ async function juRefreshAuthBar() {
       const { data: profile } = await juGetClient().schema("ju_live").from("profiles")
         .select("display_name,avatar_url").eq("user_id", user.id).maybeSingle();
       if (profile) {
-        if (topName) topName.textContent = profile.display_name || user.email;
+        if (topName) topName.textContent = profile.display_name || user.user_metadata?.full_name || "Creator";
         if (profile.avatar_url) {
           topAvatar.style.backgroundImage = "url(\"" + profile.avatar_url.replace(/[\"()\\\\]/g, "") + "\")";
           topAvatar.textContent = "";
         }
       } else if (topName) {
-        topName.textContent = user.user_metadata?.full_name || user.email;
+        topName.textContent = user.user_metadata?.full_name || "Creator";
       }
     } else if (topName) {
       topName.textContent = "Scanzy";
@@ -165,23 +162,12 @@ async function juRefreshAuthBar() {
   }
 
   if (loginButton) loginButton.style.display = user ? "none" : "inline-flex";
-  if (logoutButton) logoutButton.style.display = user ? "inline-flex" : "none";
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
   juGetClient();
   await juRefreshAuthBar();
 
-  const logoutButton = document.getElementById("logoutButton");
-  if (logoutButton) {
-    logoutButton.addEventListener("click", async function () {
-      const ok = await logout();
-      if (ok) {
-        await juRefreshAuthBar();
-        window.location.reload();
-      }
-    });
-  }
 
   const form = document.getElementById("juAuthForm");
   if (form) {
