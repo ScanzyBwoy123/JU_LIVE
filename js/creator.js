@@ -7,6 +7,7 @@ const creatorClient = window.supabase.createClient(
 );
 const status = document.getElementById("status");
 const followButton = document.getElementById("followButton");
+const messageButton = document.getElementById("messageButton");
 let me = null;
 let creator = null;
 let isFollowing = false;
@@ -45,8 +46,13 @@ async function loadCreator() {
   document.getElementById("following").textContent = following.count || 0;
   if (creator.user_id === me.id) {
     followButton.hidden = true;
+    messageButton.hidden = true;
     return;
   }
+  messageButton.hidden = false;
+  messageButton.addEventListener("click", () => {
+    window.location.href = "inbox.html?user=" + encodeURIComponent(creator.user_id);
+  });
   const { data: relation, error: relationError } = await schema.from("follows").select("follower_id")
     .eq("follower_id", me.id).eq("followed_id", creator.user_id).maybeSingle();
   if (relationError) {
