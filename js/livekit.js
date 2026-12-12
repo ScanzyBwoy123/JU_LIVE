@@ -196,7 +196,17 @@
       }
       const fallback = document.querySelector(".video-stage .stage-content");
       if (fallback) fallback.style.display = "none";
-      setLiveCreator("You");
+      const supabase = client();
+      const { data: authData } = await supabase.auth.getUser();
+      const hostUser = authData?.user;
+      let hostProfile = null;
+      if (hostUser) {
+        const { data: profile } = await supabase.schema("ju_live").from("profiles")
+          .select("display_name,username,avatar_url")
+          .eq("user_id", hostUser.id).maybeSingle();
+        hostProfile = profile;
+      }
+      setLiveCreator(hostProfile?.display_name || hostProfile?.username || "You", hostProfile?.avatar_url);
       $("streamTitle").textContent = title;
       $("streamViewers").textContent = "1";
       $("endLiveButton").hidden = false;
@@ -306,8 +316,14 @@
         card.type = "button";
         card.className = "live-card live-card-button";
         card.innerHTML = '<div class="stream-cover live-cover"><span class="card-live">LIVE</span><span class="viewers">LIVE NOW</span></div><div class="card-info"><div class="creator"><div class="creator-avatar"></div><div><div class="creator-name"></div><div class="stream-title"></div></div></div></div>';
-        card.querySelector(".creator-avatar").textContent = (stream.host?.display_name || stream.host?.username || "C").charAt(0).toUpperCase();
-        card.querySelector(".creator-name").textContent = stream.host?.display_name || stream.host?.username || "Creator";
+        const cardAvatar = card.querySelector(".creator-avatar");
+        const cardName = stream.host?.display_name || stream.host?.username || "Creator";
+        cardAvatar.textContent = cardName.charAt(0).toUpperCase();
+        if (stream.host?.avatar_url) {
+          cardAvatar.style.backgroundImage = "url('" + stream.host.avatar_url.replace(/['()\\\\]/g, "") + "')";
+          cardAvatar.classList.add("has-image");
+        }
+        card.querySelector(".creator-name").textContent = cardName;
         card.querySelector(".stream-title").textContent = stream.title;
         card.addEventListener("click", () => joinBroadcast(stream));
         grid.appendChild(card);
