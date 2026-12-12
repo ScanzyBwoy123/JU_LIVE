@@ -177,7 +177,7 @@ async function startConversation(otherId, person) {
     setStatus("");
   } catch (error) { setStatus(error.message || "Could not open this conversation.",true); }
 }
-async function renderMessage(message) {
+async async function renderMessage(message) {
   const container = $("messages");
   if (container.querySelector('[data-message-id="'+message.id+'"]')) return;
   container.querySelector(".chat-empty")?.remove();
@@ -324,7 +324,7 @@ async function openConversation(row,person) {
     messageChannel = inboxClient.channel("ju-live-direct-"+row.id)
       .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages",filter:"conversation_id=eq."+row.id},async payload => {
         if (currentConversation?.id !== row.id) return;
-        renderMessage(payload.new);
+        await renderMessage(payload.new);
         if (payload.new.sender_id !== me.id) await markConversationRead();
         loadConversations().catch(error => setStatus(error.message,true));
       }).subscribe();
