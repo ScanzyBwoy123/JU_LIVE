@@ -15,6 +15,9 @@ let messageChannel = null;
 let profilesById = new Map();
 let lastReadByConversation = new Map();
 let attachmentUploadInProgress = false;
+let lastAttachmentSelectionKey = "";
+let lastAttachmentSelectionAt = 0;
+let attachmentPickerOpen = false;
 let incomingCallChannel = null;
 let activeCallChannel = null;
 let activeCall = null;
@@ -425,13 +428,25 @@ $("attachMenu").addEventListener("click",event => {
   if (!action) return;
   $("attachMenu").classList.remove("open");
   $("attachToggle").setAttribute("aria-expanded","false");
-  (action === "gallery" ? $("galleryPicker") : $("documentPicker")).click();
+  if (attachmentUploadInProgress || attachmentPickerOpen) return;
+  const picker = action === "gallery" ? $("galleryPicker") : $("documentPicker");
+  attachmentPickerOpen = true;
+  picker.click();
+  window.setTimeout(() => { attachmentPickerOpen = false; }, 1200);
 });
 [ "galleryPicker","documentPicker" ].forEach(id => {
   $(id).addEventListener("change",async event => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await uploadAttachment(file);
+    const picker = event.currentTarget;
+    const file = picker.files?.[0];
+    picker.value = "";
+    attachmentPickerOpen = false;
+    if (!file || attachmentUploadInProgress) return;
+    const selectionKey = [file.name,file.size,file.lastModified,file.type].join("|");
+    const now = Date.now();
+    if (selectionKey === lastAttachmentSelectionKey && now - lastAttachmentSelectionAt < 12000) return;
+    lastAttachmentSelectionKey = selectionKey;
+    lastAttachmentSelectionAt = now;
+    await uploadAttachment(file);
   });
 });
 document.addEventListener("click",event => {
