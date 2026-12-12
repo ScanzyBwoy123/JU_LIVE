@@ -274,12 +274,14 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    const startButton = $("startStreamingButton");
-    if (startButton) {
-      const replacement = startButton.cloneNode(true);
-      startButton.replaceWith(replacement);
-      replacement.addEventListener("click", openStudio);
-    }
+    ["startStreamingButton", "startStreamingHeroButton"].forEach(id => {
+      const startButton = $(id);
+      if (startButton) {
+        const replacement = startButton.cloneNode(true);
+        startButton.replaceWith(replacement);
+        replacement.addEventListener("click", openStudio);
+      }
+    });
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("goLiveButton")?.addEventListener("click", startBroadcast);
