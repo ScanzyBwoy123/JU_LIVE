@@ -1174,7 +1174,14 @@
     #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
     #live .stage-title h2 { font-size:clamp(17px,3vw,24px); }
     #live .stage-title p { font-size:12px; }
-    #live .stage-actions { position:absolute; right:-66px; bottom:0; display:flex; flex-direction:column; gap:13px; }
+    #live .stage-actions { position:absolute; right:-58px; bottom:0; display:flex; flex-direction:column; gap:10px; }
+    #live .round-action { width:36px; height:36px; min-width:36px; }
+    #live .round-action svg { width:17px; height:17px; }
+    #live #giftButton { position:fixed; z-index:10; left:14px; bottom:calc(36vh + env(safe-area-inset-bottom)); width:38px; height:38px; font-size:17px; }
+    #live .live-stage-controls button { min-width:34px; width:34px; height:34px; border-radius:10px; padding:0; }
+    #live .live-stage-controls button.end-live { min-width:0; width:auto; height:32px; padding:0 9px; gap:5px; font-size:11px; border-radius:9px; }
+    #live .live-stage-controls button.end-live svg { width:14px; height:14px; }
+    #live .live-stage-controls svg { width:16px; height:16px; }
     #live .round-action { width:46px; height:46px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.2); border-radius:50%; background:rgba(15,15,22,.62); color:#fff; box-shadow:0 5px 18px rgba(0,0,0,.22); backdrop-filter:blur(14px); transition:background .2s ease,transform .2s ease,border-color .2s ease; }\n    #live .round-action:hover { background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.42); transform:translateY(-2px); }\n    #live .round-action svg { width:21px; height:21px; display:block; }
     #live .live-viewer-back { position:absolute; z-index:8; top:max(14px,env(safe-area-inset-top)); left:14px; width:40px; height:40px; border:1px solid rgba(255,255,255,.2); border-radius:50%; color:#fff; background:rgba(0,0,0,.45); font-size:30px; line-height:1; backdrop-filter:blur(10px); }
     #live .live-status { top:max(18px,env(safe-area-inset-top)); left:64px; }
@@ -1204,7 +1211,9 @@
       #live .live-viewer-back { left:10px; }
       #live .live-status { left:58px; }
       #live .live-stage-controls { right:10px; }
-      #live .live-stage-controls button { min-width:40px; height:40px; }
+      #live .live-stage-controls button { min-width:32px; width:32px; height:32px; }
+      #live .live-stage-controls button.end-live { min-width:0; width:auto; height:30px; padding:0 8px; font-size:10px; }
+      #live #giftButton { left:12px; bottom:calc(36vh + env(safe-area-inset-bottom)); }
     }
 
   </style>
