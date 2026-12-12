@@ -4,6 +4,7 @@
   const endpoint = "ju-live-token";
   let room = null;
   let currentStreamId = null;
+  let currentCreatorUserId = null;
   let localPreview = null;
   let localTracks = [];
   let cameraFacingMode = "user";
@@ -289,6 +290,9 @@
       const supabase = client();
       const { data: authData } = await supabase.auth.getUser();
       const hostUser = authData?.user;
+      currentCreatorUserId = hostUser?.id || null;
+      const hostMessageButton = $("messageLiveCreatorButton");
+      if (hostMessageButton) hostMessageButton.hidden = true;
       let hostProfile = null;
       if (hostUser) {
         const { data: profile } = await supabase.schema("ju_live").from("profiles")
@@ -341,8 +345,10 @@
       closeLiveChat();
       room = null;
       currentStreamId = null;
+      currentCreatorUserId = null;
       isHost = false;
       isPaused = false;
+      $("messageLiveCreatorButton").hidden = true;
       $("pauseLiveButton").hidden = true;
       clearMedia();
       button.hidden = true;
@@ -379,6 +385,9 @@
       bindRoomEvents(room);
       await room.connect(data.serverUrl, data.token);
       setLiveCreator(stream.host?.display_name || stream.host?.username || "Creator", stream.host?.avatar_url);
+      currentCreatorUserId = stream.host_id || stream.host?.user_id || null;
+      const messageCreatorButton = $("messageLiveCreatorButton");
+      if (messageCreatorButton) messageCreatorButton.hidden = !currentCreatorUserId || currentCreatorUserId === (await client().auth.getUser()).data?.user?.id;
       $("streamTitle").textContent = stream.title;
       $("streamViewers").textContent = (room.remoteParticipants.size + 1).toLocaleString();
       $("endLiveButton").hidden = true;
@@ -790,6 +799,8 @@
           showStreamNotice("This live has ended.", "ended");
           notify("This live has ended.");
           currentStreamId = null;
+          currentCreatorUserId = null;
+          $("messageLiveCreatorButton").hidden = true;
           await loadLiveStreams();
           return;
         }
@@ -835,7 +846,11 @@
       }
     });
     $("pauseLiveButton")?.addEventListener("click", toggleLivePause);
-    $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
+    $("messageLiveCreatorButton")?.addEventListener("click", () => {
+      if (!currentCreatorUserId) return notify("Creator profile is unavailable.");
+      window.location.href = "inbox.html?user=" + encodeURIComponent(currentCreatorUserId);
+    });
+    $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; currentCreatorUserId = null; $("messageLiveCreatorButton").hidden = true; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
     $("chatInput")?.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendLiveComment(); }
