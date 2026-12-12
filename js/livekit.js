@@ -265,7 +265,7 @@
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
       await room.connect(data.serverUrl, data.token);
-      setLiveCreator(stream.host?.display_name || stream.host?.username || "Creator");
+      setLiveCreator(stream.host?.display_name || stream.host?.username || "Creator", stream.host?.avatar_url);
       $("streamTitle").textContent = stream.title;
       $("streamViewers").textContent = (room.remoteParticipants.size + 1).toLocaleString();
       $("endLiveButton").hidden = true;
@@ -518,12 +518,24 @@
     reactionFlushTimer = null;
   }
 
-  function setLiveCreator(name) {
+  function setLiveCreator(name, avatarUrl) {
     const creatorName = name || "Creator";
     const nameTarget = $("streamCreator");
-    const avatarTarget = $("liveCreatorAvatar");
+    const imageTarget = $("liveCreatorAvatarImage");
+    const initialTarget = $("liveCreatorInitial");
     if (nameTarget) nameTarget.textContent = creatorName;
-    if (avatarTarget) avatarTarget.textContent = creatorName.trim().charAt(0).toUpperCase() || "C";
+    if (initialTarget) initialTarget.textContent = creatorName.trim().charAt(0).toUpperCase() || "C";
+    const validAvatar = typeof avatarUrl === "string" && /^https?:\/\//i.test(avatarUrl);
+    if (imageTarget) {
+      imageTarget.hidden = !validAvatar;
+      if (validAvatar) {
+        imageTarget.onerror = () => { imageTarget.hidden = true; if (initialTarget) initialTarget.hidden = false; };
+        imageTarget.src = avatarUrl;
+      } else {
+        imageTarget.removeAttribute("src");
+      }
+    }
+    if (initialTarget) initialTarget.hidden = !!validAvatar;
   }
 
   function setMediaButton(buttonId, enabled) {
