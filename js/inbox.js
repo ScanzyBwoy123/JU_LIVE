@@ -25,6 +25,7 @@ let activeCallRoom = null;
 let callLocalTracks = [];
 let joiningCallId = null;
 let callStatusPollTimer = null;
+let lastJoinErrorCallId = null;
 
 function setStatus(message, error = false) {
   statusLine.textContent = message || "";
@@ -643,7 +644,7 @@ async function callRequest(payload) {
 function handleCallStatusUpdate(updated) {
   if (!updated || activeCall?.id !== updated.id) return;
   activeCall = updated;
-  if (updated.status === "accepted") joinCall(updated).catch(showCallError);
+  if (updated.status === "accepted" && lastJoinErrorCallId !== updated.id) joinCall(updated).catch(showCallError);
   else if (["rejected","ended","missed"].includes(updated.status)) {
     const message = updated.status === "rejected" ? "The call was declined." : updated.status === "missed" ? "The call was missed." : "The call has ended.";
     cleanupCall(message);
@@ -692,27 +693,35 @@ async function prepareCallMedia(callType) {
 }
 async function showCallError(error) {
   const message = error?.message || "Check camera, microphone and internet permissions, then try again.";
-  const callId = activeCall?.id;
-  if (callId) {
-    try { await callRequest({action:"respond-call",callId,decision:"end"}); } catch (_) {}
-  }
+  lastJoinErrorCallId = activeCall?.id || null;
   if (activeCallRoom) {
     try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
     activeCallRoom = null;
   }
   callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
   callLocalTracks = [];
-  activeCall = null;
   joiningCallId = null;
-  if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
-  if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
   setStatus(message,true);
-  showCallOverlay("Call connection failed",message,[
-    {label:"Close",className:"end-call",action:() => cleanupCall("")}
-  ]);
+  const actions = [];
+  if (activeCall) actions.push({
+    label:"Retry connection",
+    className:"accept-call",
+    action:() => {
+      lastJoinErrorCallId = null;
+      if (activeCall?.status === "ringing") acceptIncomingCall().catch(showCallError);
+      else joinCall(activeCall).catch(showCallError);
+    }
+  });
+  actions.push({
+    label:"End call",
+    className:"end-call",
+    action:() => activeCall ? endCall() : cleanupCall("")
+  });
+  showCallOverlay("Call connection failed",message,actions);
 }
 async function startCall(callType) {
   if (!currentConversation || activeCall) return;
+  lastJoinErrorCallId = null;
   showCallOverlay(callType === "video" ? "Preparing video call…" : "Preparing audio call…",
     "Allow JU-LIVE to use your camera and microphone.",[]);
   try {
@@ -728,6 +737,7 @@ async function startCall(callType) {
 }
 async function acceptIncomingCall() {
   if (!activeCall || activeCall.status !== "ringing") return;
+  lastJoinErrorCallId = null;
   const incoming = activeCall;
   showCallOverlay("Preparing call…","Allow JU-LIVE to use your camera and microphone.",[]);
   try {
@@ -746,10 +756,16 @@ async function declineIncomingCall() {
 async function joinCall(call) {
   if (!call || joiningCallId === call.id || activeCallRoom) return;
   joiningCallId = call.id;
+  let stage = "checking the calling service";
   try {
     if (!window.LivekitClient) throw new Error("The calling service has not loaded. Refresh the inbox.");
-    if (!callLocalTracks.some(track => track.kind === "audio")) await prepareCallMedia(call.call_type);
+    if (!callLocalTracks.some(track => track.kind === "audio")) {
+      stage = "requesting microphone and camera access";
+      await prepareCallMedia(call.call_type);
+    }
+    stage = "requesting the secure call connection";
     const data = await callRequest({action:"call-token",callId:call.id});
+    if (!data?.serverUrl || !data?.token) throw new Error("The server did not return a valid LiveKit connection token.");
     const room = new LivekitClient.Room({adaptiveStream:true,dynacast:true});
     activeCallRoom = room;
     room.on(LivekitClient.RoomEvent.TrackSubscribed,(track) => {
@@ -773,8 +789,10 @@ async function joinCall(call) {
     room.on(LivekitClient.RoomEvent.Disconnected,() => {
       if (activeCallRoom === room) cleanupCall("Call disconnected.");
     });
-    room.prepareConnection(data.serverUrl,data.token);
+    stage = "connecting to the LiveKit room";
+    await room.prepareConnection(data.serverUrl,data.token);
     await room.connect(data.serverUrl,data.token);
+    stage = "publishing your microphone and camera";
     for (const track of callLocalTracks) await room.localParticipant.publishTrack(track);
     const localVideoTrack = callLocalTracks.find(track => track.kind === "video");
     if (localVideoTrack) {
@@ -826,7 +844,7 @@ async function joinCall(call) {
     }
     callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
     callLocalTracks = [];
-    throw error;
+    throw new Error(stage + ": " + (error?.message || "unknown connection error"));
   } finally { joiningCallId = null; }
 }
 async function endCall() {
@@ -845,6 +863,7 @@ function cleanupCall(message) {
   callLocalTracks = [];
   activeCall = null;
   joiningCallId = null;
+  lastJoinErrorCallId = null;
   if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
   if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
   hideCallOverlay();
