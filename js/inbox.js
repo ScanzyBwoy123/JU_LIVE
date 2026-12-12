@@ -63,7 +63,7 @@ async function loadConversations() {
   const [readResult,messageResult] = await Promise.all([
     schema.from("direct_message_reads").select("conversation_id,last_read_at")
       .eq("user_id",me.id).in("conversation_id",conversationIds),
-    schema.from("direct_messages").select("conversation_id,sender_id,body,created_at")
+    schema.from("direct_messages").select("conversation_id,sender_id,body,attachment_mime,attachment_name,created_at")
       .in("conversation_id",conversationIds).order("created_at",{ascending:false}).limit(500)
   ]);
   if (readResult.error) throw readResult.error;
@@ -92,7 +92,7 @@ async function loadConversations() {
     const name = document.createElement("strong");
     name.textContent = person.display_name || person.username;
     const preview = document.createElement("small");
-    preview.textContent = latestMessage ? (latestMessage.sender_id === me.id ? "You: " : "") + latestMessage.body : "Start a conversation";
+    preview.textContent = latestMessage ? (latestMessage.sender_id === me.id ? "You: " : "") + (latestMessage.body || (latestMessage.attachment_mime?.startsWith("image/") ? "📷 Photo" : latestMessage.attachment_mime?.startsWith("video/") ? "🎬 Video" : "📎 Document")) : "Start a conversation";
     copy.append(name,preview);
     const meta = document.createElement("span");
     meta.className = "conversation-meta";
@@ -177,22 +177,113 @@ async function startConversation(otherId, person) {
     setStatus("");
   } catch (error) { setStatus(error.message || "Could not open this conversation.",true); }
 }
-function renderMessage(message) {
+async function renderMessage(message) {
   const container = $("messages");
   if (container.querySelector('[data-message-id="'+message.id+'"]')) return;
   container.querySelector(".chat-empty")?.remove();
   const row = document.createElement("div");
   row.className = "message-row" + (message.sender_id === me.id ? " mine" : "");
   row.dataset.messageId = message.id;
-  const bubble = document.createElement("div");
-  bubble.className = "bubble";
-  bubble.textContent = message.body;
+  if (message.body) {
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = message.body;
+    row.appendChild(bubble);
+  }
+  if (message.attachment_path) {
+    const attachment = document.createElement("div");
+    attachment.className = "message-attachment";
+    const {data,error} = await inboxClient.storage.from("ju-live-message-files").createSignedUrl(message.attachment_path,3600);
+    if (error || !data?.signedUrl) {
+      attachment.textContent = "Attachment unavailable";
+    } else if (message.attachment_mime?.startsWith("image/")) {
+      const link = document.createElement("a");
+      link.href = data.signedUrl;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const img = document.createElement("img");
+      img.src = data.signedUrl;
+      img.alt = message.attachment_name || "Shared image";
+      img.loading = "lazy";
+      link.appendChild(img);
+      attachment.appendChild(link);
+    } else if (message.attachment_mime?.startsWith("video/")) {
+      const video = document.createElement("video");
+      video.src = data.signedUrl;
+      video.controls = true;
+      video.preload = "metadata";
+      video.playsInline = true;
+      attachment.appendChild(video);
+    } else {
+      const card = document.createElement("div");
+      card.className = "document-card";
+      const icon = document.createElement("span");
+      icon.className = "document-icon";
+      icon.textContent = (message.attachment_name || "FILE").split(".").pop().slice(0,4).toUpperCase();
+      const copy = document.createElement("span");
+      copy.className = "document-copy";
+      const name = document.createElement("strong");
+      name.textContent = message.attachment_name || "Document";
+      const size = document.createElement("small");
+      size.textContent = formatBytes(message.attachment_size);
+      copy.append(name,size);
+      const download = document.createElement("a");
+      download.href = data.signedUrl;
+      download.target = "_blank";
+      download.rel = "noopener";
+      download.textContent = "Open";
+      card.append(icon,copy,download);
+      attachment.appendChild(card);
+    }
+    row.appendChild(attachment);
+  }
   const time = document.createElement("div");
   time.className = "message-time";
   time.textContent = timeLabel(message.created_at);
-  row.append(bubble,time);
+  row.appendChild(time);
   container.appendChild(row);
   container.scrollTop = container.scrollHeight;
+}
+function formatBytes(bytes) {
+  if (!bytes) return "File";
+  return bytes < 1048576 ? Math.round(bytes/1024)+" KB" : (bytes/1048576).toFixed(1)+" MB";
+}
+async function uploadAttachment(file) {
+  if (!file || !currentConversation || !me) return;
+  const allowed = file.type.startsWith("image/") ||
+    ["video/mp4","video/webm","video/quicktime","application/pdf","text/plain","application/msword",
+     "application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint",
+     "application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel",
+     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"].includes(file.type);
+  if (!allowed) { setStatus("This file type is not supported.",true); return; }
+  if (file.size > 25*1024*1024) { setStatus("Files must be 25 MB or smaller.",true); return; }
+  const progress = $("attachmentProgress");
+  progress.textContent = "Uploading " + file.name + "…";
+  progress.classList.add("show");
+  $("attachToggle").disabled = true;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100) || "attachment";
+  const path = currentConversation.id + "/" + me.id + "/" + Date.now() + "-" + safeName;
+  try {
+    const {error:uploadError} = await inboxClient.storage.from("ju-live-message-files")
+      .upload(path,file,{contentType:file.type,upsert:false});
+    if (uploadError) throw uploadError;
+    const {error:messageError} = await inboxClient.schema("ju_live").from("direct_messages").insert({
+      conversation_id:currentConversation.id,sender_id:me.id,body:null,
+      attachment_path:path,attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size
+    });
+    if (messageError) {
+      await inboxClient.storage.from("ju-live-message-files").remove([path]);
+      throw messageError;
+    }
+    setStatus("");
+    await loadConversations();
+  } catch (error) {
+    setStatus(error.message || "Attachment could not be sent.",true);
+  } finally {
+    progress.classList.remove("show");
+    progress.textContent = "";
+    $("attachToggle").disabled = false;
+  }
 }
 async function markConversationRead() {
   if (!currentConversation) return;
@@ -223,11 +314,11 @@ async function openConversation(row,person) {
     $("messages").innerHTML = '<div class="chat-empty">Loading messages…</div>';
     shell.classList.add("chat-open");
     const {data,error} = await inboxClient.schema("ju_live").from("direct_messages")
-      .select("id,conversation_id,sender_id,body,created_at")
+      .select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
       .eq("conversation_id",row.id).order("created_at",{ascending:true}).limit(100);
     if (error) throw error;
     $("messages").replaceChildren();
-    (data || []).forEach(renderMessage);
+    for (const message of (data || [])) await renderMessage(message);
     if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
     await markConversationRead();
     messageChannel = inboxClient.channel("ju-live-direct-"+row.id)
@@ -253,6 +344,32 @@ $("messageForm").addEventListener("submit",async event => {
   $("messageInput").value = "";
   $("messageInput").focus();
   setStatus("");
+});
+$("attachToggle").addEventListener("click",() => {
+  const menu = $("attachMenu");
+  const open = menu.classList.toggle("open");
+  $("attachToggle").setAttribute("aria-expanded",String(open));
+});
+$("attachMenu").addEventListener("click",event => {
+  const action = event.target.closest("[data-pick]")?.dataset.pick;
+  if (!action) return;
+  $("attachMenu").classList.remove("open");
+  $("attachToggle").setAttribute("aria-expanded","false");
+  const picker = action === "photo" ? $("photoPicker") : action === "video" ? $("videoPicker") : $("documentPicker");
+  picker.click();
+});
+[["photoPicker","image"],["videoPicker","video"],["documentPicker","document"]].forEach(([id]) => {
+  $(id).addEventListener("change",async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) await uploadAttachment(file);
+  });
+});
+document.addEventListener("click",event => {
+  if (!event.target.closest(".composer-tools")) {
+    $("attachMenu").classList.remove("open");
+    $("attachToggle").setAttribute("aria-expanded","false");
+  }
 });
 $("messageInput").addEventListener("keydown",event => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("messageForm").requestSubmit(); }
