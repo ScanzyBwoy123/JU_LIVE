@@ -1169,10 +1169,12 @@
     #live .live-media { object-fit:cover; }
     .floating-live-reaction { position:absolute; z-index:9; left:var(--reaction-x,50%); top:var(--reaction-y,65%); pointer-events:none; font-size:var(--reaction-size,24px); line-height:1; filter:drop-shadow(0 2px 5px rgba(0,0,0,.22)); transform-origin:center; animation:liveReactionFlow var(--reaction-duration,1.12s) cubic-bezier(.18,.68,.25,1) forwards; will-change:transform,opacity; }
     @keyframes liveReactionFlow { 0% { opacity:0; transform:translate(-50%,0) scale(.72) rotate(-5deg); } 10% { opacity:1; transform:translate(-50%,-5px) scale(1) rotate(3deg); } 72% { opacity:.92; transform:translate(calc(-50% + var(--reaction-drift,0px)*.65),-94px) scale(1.04) rotate(-3deg); } 100% { opacity:0; transform:translate(calc(-50% + var(--reaction-drift,0px)),-132px) scale(.92) rotate(5deg); } }
-    #live .live-reaction-picker { position:fixed; z-index:12; right:12px; bottom:calc(27vh + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:4px; padding:5px; border:1px solid rgba(255,255,255,.16); border-radius:999px; background:rgba(8,8,13,.62); backdrop-filter:blur(12px); }
-    #live .live-reaction-picker button { position:relative; width:32px; height:32px; min-width:32px; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; font-size:20px; line-height:1; }
-    #live .live-reaction-picker button:active { transform:scale(.88); }
-    #live .live-reaction-picker small { position:absolute; right:-2px; bottom:-3px; min-width:13px; padding:1px 3px; border-radius:8px; background:#171722; color:#fff; font-size:8px; line-height:1.1; }
+    #live .live-creator-header { position:absolute; z-index:11; top:max(18px,env(safe-area-inset-top)); left:14px; display:flex; align-items:center; gap:9px; max-width:calc(100% - 90px); padding:7px 12px 7px 7px; border:1px solid rgba(255,255,255,.14); border-radius:999px; background:rgba(8,8,13,.58); backdrop-filter:blur(12px); box-shadow:0 4px 18px rgba(0,0,0,.2); pointer-events:none; }
+    #live .live-creator-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; font-size:15px; font-weight:800; }
+    #live .live-creator-details { min-width:0; display:flex; flex-direction:column; gap:2px; color:#fff; text-shadow:0 1px 5px #000; }
+    #live .live-creator-details strong { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    #live .live-creator-details span { color:#f1f1f5; font-size:11px; font-weight:700; }
+    #live .live-creator-details b { color:#ff4c78; }
     #live .stage-content { background:radial-gradient(circle at center,rgba(20,20,30,.25),rgba(0,0,0,.7)); }
     #live .stage-overlay { left:18px; right:84px; bottom:max(24px,env(safe-area-inset-bottom)); align-items:flex-end; }
     #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
@@ -1769,6 +1771,13 @@
               <div id="liveVideoContainer"></div>
               <button id="closeLiveViewerButton" class="live-viewer-back" type="button" aria-label="Back to discover" title="Back to discover">‹</button>
               <span class="live-status" id="liveStatusBadge" hidden>LIVE</span>
+              <div class="live-creator-header">
+                <div class="live-creator-avatar" id="liveCreatorAvatar">C</div>
+                <div class="live-creator-details">
+                  <strong id="streamCreator">Creator</strong>
+                  <span><b>❤️</b> <span id="liveLikeCount">0</span> likes</span>
+                </div>
+              </div>
               <div class="live-stage-controls">
                 <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
                 <button id="liveFlipCameraButton" type="button" aria-label="Flip camera" title="Flip camera" hidden><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg></button>
@@ -1786,11 +1795,6 @@
                   >
                     A
                   </div>
-
-
-                  <h2 id="streamCreator">
-                    Amelia
-                  </h2>
 
 
                   <p>
@@ -1812,13 +1816,7 @@
 
 
                   <p>
-
-                    <span id="streamViewers">
-                      12,400
-                    </span>
-
-                    viewers · ❤️ <span id="liveLikeCount">0</span> likes · 🔴 LIVE
-
+                    <span id="streamViewers">12,400</span> watching
                   </p>
 
                 </div>
@@ -1843,16 +1841,7 @@
                   >
                     🎁
                   </button>
-
-                  <div class="live-reaction-picker" id="liveReactionPicker" aria-label="Send a reaction">
-                    <button type="button" data-live-reaction="❤️" aria-label="Send heart">❤️<small id="reactionCountHeart">0</small></button>
-                    <button type="button" data-live-reaction="😂" aria-label="Send laugh">😂<small id="reactionCountLaugh">0</small></button>
-                    <button type="button" data-live-reaction="🔥" aria-label="Send fire">🔥<small id="reactionCountFire">0</small></button>
-                    <button type="button" data-live-reaction="👏" aria-label="Send applause">👏<small id="reactionCountClap">0</small></button>
-                    <button type="button" data-live-reaction="😍" aria-label="Send love">😍<small id="reactionCountLove">0</small></button>
-                  </div>
-
-                </div>
+</div>
 
               </div>
 
@@ -3130,23 +3119,33 @@
     if (liveStage && !liveStage.dataset.reactionGestureBound) {
       liveStage.dataset.reactionGestureBound = "true";
       let pointerStart = null;
+      let holdTimer = null;
+      const stopHeartHold = () => {
+        if (holdTimer) clearInterval(holdTimer);
+        holdTimer = null;
+        pointerStart = null;
+      };
       liveStage.addEventListener("pointerdown", event => {
-        if (event.target.closest("button,.chat-panel,input,textarea,.live-reaction-picker")) {
-          pointerStart = null;
+        if (event.target.closest("button,.chat-panel,input,textarea,.live-creator-header,.stage-title,.live-stage-controls")) {
+          stopHeartHold();
           return;
         }
-        pointerStart = { x:event.clientX, y:event.clientY, time:Date.now(), id:event.pointerId };
+        const rect = liveStage.getBoundingClientRect();
+        pointerStart = {
+          x:event.clientX - rect.left,
+          y:event.clientY - rect.top,
+          id:event.pointerId
+        };
+        if (window.JULiveReact) window.JULiveReact(pointerStart.x,pointerStart.y);
+        holdTimer = setInterval(() => {
+          if (pointerStart && window.JULiveReact) window.JULiveReact(pointerStart.x,pointerStart.y);
+        },145);
       }, { passive:true });
       liveStage.addEventListener("pointerup", event => {
-        if (!pointerStart || pointerStart.id !== event.pointerId) return;
-        const start = pointerStart;
-        pointerStart = null;
-        if (event.target.closest("button,.chat-panel,input,textarea,.live-reaction-picker")) return;
-        if (Date.now() - start.time > 650 || Math.hypot(event.clientX - start.x,event.clientY - start.y) > 20) return;
-        const rect = liveStage.getBoundingClientRect();
-        if (window.JULiveReact) window.JULiveReact("❤️",event.clientX - rect.left,event.clientY - rect.top);
+        if (pointerStart && pointerStart.id === event.pointerId) stopHeartHold();
       }, { passive:true });
-      liveStage.addEventListener("pointercancel", () => { pointerStart = null; }, { passive:true });
+      liveStage.addEventListener("pointercancel", stopHeartHold, { passive:true });
+      liveStage.addEventListener("pointerleave", stopHeartHold, { passive:true });
     }
 
     const shareButton =
@@ -3414,7 +3413,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=13"></script>
+  <script src="js/livekit.js?v=14"></script>
 
 </body>
 </html>
