@@ -666,6 +666,28 @@
   }
 
 
+  async function monitorLiveStatus() {
+    if (currentStreamId && !isHost) {
+      try {
+        const data = await request("list");
+        const stillLive = (data.streams || []).some(stream => stream.id === currentStreamId && stream.status === "live");
+        if (!stillLive) {
+          if (room) room.disconnect();
+          room = null;
+          closeLiveChat();
+          closeLiveReactions();
+          currentStreamId = null;
+          clearMedia();
+          window.switchPage("discover");
+          notify("This live broadcast has ended.");
+          await loadLiveStreams();
+          return;
+        }
+      } catch (_) {}
+    }
+    if ($("discover")?.classList.contains("active")) await loadLiveStreams();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     bindLiveFeedNavigation();
     ["startStreamingButton", "startStreamingHeroButton"].forEach(id => {
@@ -691,6 +713,7 @@
     window.JULiveReact = queueHeart;
         $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
     loadLiveStreams();
+    window.setInterval(monitorLiveStatus, 15000);
   });
   window.JULiveChat = { send: sendLiveComment };
 })();
