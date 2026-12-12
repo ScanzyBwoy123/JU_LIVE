@@ -283,6 +283,7 @@
         const publication = await room.localParticipant.publishTrack(track);
         if (track.kind === "video" && publication.track) attachTrack(publication.track, container);
       }
+      await request("activate", { streamId: currentStreamId });
       const fallback = document.querySelector(".video-stage .stage-content");
       if (fallback) fallback.style.display = "none";
       const supabase = client();
