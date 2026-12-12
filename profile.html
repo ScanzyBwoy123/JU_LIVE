@@ -16,7 +16,7 @@ main{max-width:1050px;margin:auto}.heading{margin:30px 0 20px}.heading h1{font-s
 </style>
 </head>
 <body>
-<header><a class="brand" href="index.html">JU<span>•</span>LIVE</a><div class="header-actions"><a class="ghost" href="index.html">Home</a><button class="ghost" id="logoutProfile">Log out</button></div></header>
+<header><a class="brand" href="index.html">JU<span>•</span>LIVE</a><div class="header-actions"><a class="ghost" href="creators.html">Find creators</a><a class="ghost" href="index.html">Home</a><button class="ghost" id="logoutProfile">Log out</button></div></header>
 <main>
 <div class="heading"><h1>Your creator profile</h1><p>Manage how viewers see you across JU-LIVE.</p></div>
 <div class="layout">
@@ -32,7 +32,7 @@ main{max-width:1050px;margin:auto}.heading{margin:30px 0 20px}.heading h1{font-s
 <form id="profileForm">
 <label for="username">Unique username</label><input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required><small>3–24 letters, numbers or underscores. Must be unique.</small>
 <label for="displayName">Display name</label><input id="displayName" maxlength="60" required>
-<label for="avatarUrl">Profile photo URL</label><input id="avatarUrl" type="url" placeholder="https://example.com/photo.jpg"><small>Use a public HTTPS image URL for now. Direct photo uploads will be added separately.</small>
+<label for="avatarFile">Profile photo</label><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small>Choose a JPG, PNG or WebP photo from your phone. Maximum size: 3 MB.</small><button class="ghost" id="uploadAvatar" type="button" style="margin-top:12px">Upload photo</button>
 <label for="bio">Bio</label><textarea id="bio" maxlength="300" placeholder="Tell viewers a little about yourself…"></textarea><small>Maximum 300 characters.</small>
 <p id="profileMessage" role="status" aria-live="polite"></p>
 <button class="save" id="saveProfile" type="submit">Save profile</button>
