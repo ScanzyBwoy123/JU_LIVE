@@ -1167,6 +1167,8 @@
     #live .video-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; border:0; border-radius:0; }
     #liveVideoContainer { position:absolute; inset:0; }
     #live .live-media { object-fit:cover; }
+    .floating-live-heart { position:absolute; z-index:9; left:var(--heart-x,50%); top:var(--heart-y,50%); pointer-events:none; font-size:clamp(54px,12vw,88px); line-height:1; filter:drop-shadow(0 8px 18px rgba(255,45,120,.45)); animation:liveHeartFloat 1.15s cubic-bezier(.18,.72,.25,1) forwards; }
+    @keyframes liveHeartFloat { 0% { opacity:0; transform:translate(-50%,-35%) scale(.35) rotate(-14deg); } 18% { opacity:1; transform:translate(-50%,-55%) scale(1.18) rotate(8deg); } 100% { opacity:0; transform:translate(calc(-50% + var(--heart-drift,0px)),-190px) scale(.82) rotate(15deg); } }
     #live .stage-content { background:radial-gradient(circle at center,rgba(20,20,30,.25),rgba(0,0,0,.7)); }
     #live .stage-overlay { left:18px; right:84px; bottom:max(24px,env(safe-area-inset-bottom)); align-items:flex-end; }
     #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
@@ -1818,15 +1820,6 @@
 
                   <button
                     class="round-action"
-                    id="likeButton"
-                    aria-label="Like"
-                  >
-                    ❤️
-                  </button>
-
-
-                  <button
-                    class="round-action"
                     id="shareButton"
                     aria-label="Share stream"
                     title="Share stream"
@@ -2421,7 +2414,7 @@
       </div>
       <div class="studio-preview-wrap"><video id="studioPreview" autoplay muted playsinline></video></div>
       <div class="studio-form">
-        <input id="studioTitle" maxlength="100" placeholder="Give your live stream a title" value="My JU-LIVE broadcast">
+        <input id="studioTitle" maxlength="100" placeholder="Give your live stream a title">
         <textarea id="studioDescription" maxlength="500" placeholder="Tell viewers what your stream is about"></textarea>
         <p class="studio-status" id="studioStatus">Allow camera and microphone access to continue.</p>
         <div class="studio-actions">
@@ -3109,41 +3102,55 @@
       );
 
     }
-
-
-    /*
-     * ==========================================
-     * LIKE
-     * ==========================================
-     */
-
-    const likeButton =
-      document.getElementById(
-        "likeButton"
-      );
-
-
-    if (likeButton) {
-
-      likeButton.addEventListener(
-        "click",
-        function() {
-
-          showToast(
-            "You liked this stream ❤️"
-          );
-
-        }
-      );
-
-    }
-
-
-    /*
+/*
      * ==========================================
      * SHARE
      * ==========================================
      */
+
+    const liveStage = document.querySelector("#live .video-stage");
+    if (liveStage && !liveStage.dataset.heartGestureBound) {
+      liveStage.dataset.heartGestureBound = "true";
+      let lastTapAt = 0;
+      let lastTapX = 0;
+      let lastTapY = 0;
+      let lastTouchAt = 0;
+
+      function showLiveHeart(x, y) {
+        const heart = document.createElement("span");
+        heart.className = "floating-live-heart";
+        heart.textContent = "❤️";
+        heart.style.setProperty("--heart-x", x + "px");
+        heart.style.setProperty("--heart-y", y + "px");
+        heart.style.setProperty("--heart-drift", (Math.random() * 70 - 35) + "px");
+        liveStage.appendChild(heart);
+        heart.addEventListener("animationend", () => heart.remove(), { once: true });
+      }
+
+      liveStage.addEventListener("touchend", event => {
+        if (event.target.closest("button,.chat-panel")) return;
+        const touch = event.changedTouches[0];
+        const now = Date.now();
+        const x = touch.clientX;
+        const y = touch.clientY;
+        if (now - lastTapAt < 330 && Math.hypot(x - lastTapX, y - lastTapY) < 55) {
+          event.preventDefault();
+          showLiveHeart(x, y);
+          lastTapAt = 0;
+        } else {
+          lastTapAt = now;
+          lastTapX = x;
+          lastTapY = y;
+        }
+        lastTouchAt = now;
+      }, { passive: false });
+
+      liveStage.addEventListener("dblclick", event => {
+        if (Date.now() - lastTouchAt < 500 || event.target.closest("button,.chat-panel")) return;
+        const rect = liveStage.getBoundingClientRect();
+        showLiveHeart(event.clientX - rect.left, event.clientY - rect.top);
+      });
+    }
 
     const shareButton =
       document.getElementById(
