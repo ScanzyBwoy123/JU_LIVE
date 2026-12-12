@@ -2417,6 +2417,11 @@
 
     function switchPage(pageName) {
 
+      if (pageName === "profile") {
+        window.location.href = "profile.html";
+        return;
+      }
+
       const pages =
         document.querySelectorAll(".page");
 
