@@ -6,6 +6,10 @@
   let currentStreamId = null;
   let localPreview = null;
   let isHost = false;
+  let liveStreams = [];
+  let currentFeedIndex = -1;
+  let touchStartY = 0;
+  let feedSwitching = false;
 
   const $ = (id) => document.getElementById(id);
   const client = () => window.JULiveAuth && window.JULiveAuth.getClient();
@@ -200,6 +204,7 @@
     try {
       if (room) { room.disconnect(); room = null; }
       currentStreamId = stream.id;
+      currentFeedIndex = liveStreams.findIndex(item => item.id === stream.id);
       isHost = false;
       $("toggleCameraButton").hidden = true;
       $("toggleMicButton").hidden = true;
@@ -232,6 +237,7 @@
     if (!grid) return;
     try {
       const data = await request("list");
+      liveStreams = data.streams || [];
       grid.replaceChildren();
       if (!data.streams?.length) {
         const empty = document.createElement("div");
@@ -273,7 +279,50 @@
     setMediaButton("toggleMicButton", room.localParticipant.isMicrophoneEnabled);
   }
 
+
+  async function moveLiveFeed(direction) {
+    if (isHost || feedSwitching || !liveStreams.length) return;
+    let nextIndex = currentFeedIndex + direction;
+    if (nextIndex < 0 || nextIndex >= liveStreams.length) {
+      notify(direction > 0 ? "You are at the latest live stream." : "You are at the first live stream.");
+      return;
+    }
+    feedSwitching = true;
+    try {
+      await joinBroadcast(liveStreams[nextIndex]);
+    } finally {
+      feedSwitching = false;
+    }
+  }
+
+  function bindLiveFeedNavigation() {
+    const page = $("live");
+    if (!page || page.dataset.feedNavigationBound) return;
+    page.dataset.feedNavigationBound = "true";
+    page.addEventListener("touchstart", event => {
+      if (event.target.closest(".chat-panel,button,input")) return;
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+    page.addEventListener("touchend", event => {
+      if (!touchStartY || event.target.closest(".chat-panel,button,input")) return;
+      const delta = touchStartY - event.changedTouches[0].clientY;
+      touchStartY = 0;
+      if (Math.abs(delta) > 55) moveLiveFeed(delta > 0 ? 1 : -1);
+    }, { passive: true });
+    page.addEventListener("wheel", event => {
+      if (event.target.closest(".chat-panel")) return;
+      if (Math.abs(event.deltaY) > 45) moveLiveFeed(event.deltaY > 0 ? 1 : -1);
+    }, { passive: true });
+    document.addEventListener("keydown", event => {
+      if (!$("live")?.classList.contains("active")) return;
+      if (event.target.matches("input,textarea")) return;
+      if (event.key === "ArrowDown") moveLiveFeed(1);
+      if (event.key === "ArrowUp") moveLiveFeed(-1);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    bindLiveFeedNavigation();
     ["startStreamingButton", "startStreamingHeroButton"].forEach(id => {
       const startButton = $(id);
       if (startButton) {
