@@ -543,15 +543,21 @@
     if (initialTarget) initialTarget.textContent = creatorName.trim().charAt(0).toUpperCase() || "C";
     const validAvatar = typeof avatarUrl === "string" && /^https?:\/\//i.test(avatarUrl);
     if (imageTarget) {
-      imageTarget.hidden = !validAvatar;
+      imageTarget.onerror = () => {
+        imageTarget.hidden = true;
+        imageTarget.removeAttribute("src");
+        if (initialTarget) initialTarget.hidden = false;
+      };
       if (validAvatar) {
-        imageTarget.onerror = () => { imageTarget.hidden = true; if (initialTarget) initialTarget.hidden = false; };
+        if (initialTarget) initialTarget.hidden = true;
+        imageTarget.hidden = false;
         imageTarget.src = avatarUrl;
       } else {
+        imageTarget.hidden = true;
         imageTarget.removeAttribute("src");
+        if (initialTarget) initialTarget.hidden = false;
       }
     }
-    if (initialTarget) initialTarget.hidden = !!validAvatar;
   }
 
   function setMediaButton(buttonId, enabled) {
