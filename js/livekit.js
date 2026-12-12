@@ -252,6 +252,7 @@
   async function startBroadcast() {
     const button = $("goLiveButton");
     const status = $("studioStatus");
+    if (status) { status.hidden = true; status.textContent = ""; }
     if (button) {
       button.disabled = true;
       button.textContent = "Connecting…";
@@ -261,12 +262,8 @@
       if (!titleField || !status) {
         throw new Error("The live studio could not load correctly. Close it and open it again.");
       }
-      const title = titleField.value.trim();
+      const title = titleField.value.trim() || "Live stream";
       const description = "";
-      if (!title) {
-        status.textContent = "Enter a title before going live.";
-        return;
-      }
       if (!localTracks.length) {
         throw new Error("Enable your camera and microphone before starting your broadcast.");
       }
@@ -313,6 +310,7 @@
       notify("Your broadcast is now live.");
       await loadLiveStreams();
     } catch (error) {
+      $("studioStatus").hidden = false;
       $("studioStatus").textContent = error.message || "Unable to start your broadcast.";
       notify(error.message || "Unable to start your broadcast.");
       if (room) { room.disconnect(); room = null; }
