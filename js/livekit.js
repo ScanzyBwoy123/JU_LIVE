@@ -159,12 +159,11 @@
     }
     try {
       const titleField = $("studioTitle");
-      const descriptionField = $("studioDescription");
-      if (!titleField || !descriptionField || !status) {
+      if (!titleField || !status) {
         throw new Error("The live studio could not load correctly. Close it and open it again.");
       }
       const title = titleField.value.trim();
-      const description = descriptionField.value.trim();
+      const description = "";
       if (!title) {
         status.textContent = "Enter a title before going live.";
         return;
