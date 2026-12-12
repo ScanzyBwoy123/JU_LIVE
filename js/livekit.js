@@ -389,6 +389,8 @@
         });
       });
       window.switchPage("live");
+      if (stream.status === "paused") showStreamNotice("The streamer has paused this live.", "paused");
+      else hideStreamNotice();
       await openLiveChat(stream.id);
       if (!room.remoteParticipants.size) notify("Connected. Waiting for the creator's video…");
     } catch (error) {
