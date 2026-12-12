@@ -15,6 +15,12 @@ let messageChannel = null;
 let profilesById = new Map();
 let lastReadByConversation = new Map();
 let attachmentUploadInProgress = false;
+let incomingCallChannel = null;
+let activeCallChannel = null;
+let activeCall = null;
+let activeCallRoom = null;
+let callLocalTracks = [];
+let joiningCallId = null;
 
 function setStatus(message, error = false) {
   statusLine.textContent = message || "";
@@ -356,6 +362,7 @@ async function openConversation(row,person) {
     $("chatAvatar").replaceWith(chatAvatar);
     $("chatName").textContent = currentPerson.display_name || currentPerson.username;
     $("chatHandle").textContent = "@" + (currentPerson.username || "");
+    $("chatCallActions").hidden = false;
     $("messageInput").disabled = false;
     $("sendMessage").disabled = false;
     $("messages").innerHTML = '<div class="chat-empty">Loading messages…</div>';
@@ -443,10 +450,198 @@ $("peopleSearch").addEventListener("input",() => {
   const term = $("peopleSearch").value.trim();
   searchTimer = setTimeout(() => findPeople(term),250);
 });
+
+function showCallOverlay(title,subtitle,buttons=[]) {
+  $("callTitle").textContent = title;
+  $("callSubtitle").textContent = subtitle || "";
+  $("callActionButtons").replaceChildren();
+  buttons.forEach(({label,className,action}) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className || "";
+    button.textContent = label;
+    button.addEventListener("click",action);
+    $("callActionButtons").appendChild(button);
+  });
+  $("callOverlay").classList.add("show");
+}
+function hideCallOverlay() {
+  $("callOverlay").classList.remove("show");
+  $("callMedia").replaceChildren();
+  const placeholder = document.createElement("div");
+  placeholder.id = "callMediaPlaceholder";
+  placeholder.style.cssText = "color:#b7b7c8;font-size:14px";
+  placeholder.textContent = "Waiting for the other person…";
+  $("callMedia").appendChild(placeholder);
+  $("callActionButtons").replaceChildren();
+}
+async function callRequest(payload) {
+  const {data,error} = await inboxClient.functions.invoke("ju-live-token",{body:payload});
+  if (error) throw new Error(data?.error || error.message || "Call request failed.");
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+function watchActiveCall(callId) {
+  if (activeCallChannel) inboxClient.removeChannel(activeCallChannel);
+  activeCallChannel = inboxClient.channel("ju-live-call-"+callId)
+    .on("postgres_changes",{event:"UPDATE",schema:"ju_live",table:"call_sessions",filter:"id=eq."+callId},payload => {
+      const updated = payload.new;
+      if (activeCall?.id !== updated.id) return;
+      activeCall = updated;
+      if (updated.status === "accepted") joinCall(updated).catch(showCallError);
+      else if (["rejected","ended","missed"].includes(updated.status)) {
+        const message = updated.status === "rejected" ? "The call was declined." : updated.status === "missed" ? "The call was missed." : "The call has ended.";
+        cleanupCall(message);
+      }
+    }).subscribe();
+}
+function showCallError(error) {
+  setStatus(error?.message || "The call could not connect.",true);
+  cleanupCall("Call connection failed.");
+}
+async function startCall(callType) {
+  if (!currentConversation || activeCall) return;
+  try {
+    const data = await callRequest({action:"start-call",conversationId:currentConversation.id,callType});
+    activeCall = data.call;
+    showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…","Calling "+(currentPerson.display_name || currentPerson.username)+".",[
+      {label:"End call",className:"end-call",action:endCall}
+    ]);
+    watchActiveCall(activeCall.id);
+  } catch (error) { setStatus(error.message || "Could not start the call.",true); }
+}
+async function acceptIncomingCall() {
+  if (!activeCall || activeCall.status !== "ringing") return;
+  try {
+    await callRequest({action:"respond-call",callId:activeCall.id,decision:"accept"});
+    activeCall.status = "accepted";
+    await joinCall(activeCall);
+  } catch (error) { setStatus(error.message || "Could not answer the call.",true); cleanupCall("Unable to answer."); }
+}
+async function declineIncomingCall() {
+  if (!activeCall) return;
+  try { await callRequest({action:"respond-call",callId:activeCall.id,decision:"reject"}); }
+  catch (error) { setStatus(error.message || "Could not decline the call.",true); }
+  cleanupCall("Call declined.");
+}
+async function joinCall(call) {
+  if (!call || joiningCallId === call.id || activeCallRoom) return;
+  joiningCallId = call.id;
+  try {
+    if (!window.LivekitClient) throw new Error("The calling service has not loaded. Refresh the inbox.");
+    const data = await callRequest({action:"call-token",callId:call.id});
+    const room = new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+    activeCallRoom = room;
+    room.on(LivekitClient.RoomEvent.TrackSubscribed,(track) => {
+      const element = track.attach();
+      if (element instanceof HTMLVideoElement) {
+        element.autoplay = true;
+        element.playsInline = true;
+        element.className = "call-remote-video";
+      } else if (element instanceof HTMLAudioElement) {
+        element.autoplay = true;
+      }
+      $("callMedia").appendChild(element);
+      $("callMediaPlaceholder")?.remove();
+    });
+    room.on(LivekitClient.RoomEvent.Disconnected,() => {
+      if (activeCallRoom === room) cleanupCall("Call disconnected.");
+    });
+    await room.connect(data.serverUrl,data.token);
+    const audioTrack = await LivekitClient.createLocalAudioTrack();
+    callLocalTracks.push(audioTrack);
+    await room.localParticipant.publishTrack(audioTrack);
+    if (call.call_type === "video") {
+      const videoTrack = await LivekitClient.createLocalVideoTrack({facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480}});
+      callLocalTracks.push(videoTrack);
+      await room.localParticipant.publishTrack(videoTrack);
+      const localVideo = videoTrack.attach();
+      localVideo.className = "call-local-video";
+      localVideo.muted = true;
+      localVideo.playsInline = true;
+      $("callMedia").appendChild(localVideo);
+      $("callMediaPlaceholder")?.remove();
+    }
+    const name = currentPerson?.display_name || currentPerson?.username || "JU-LIVE user";
+    $("callTitle").textContent = call.call_type === "video" ? "Video call" : "Audio call";
+    $("callSubtitle").textContent = "Connected with "+name;
+    $("callActionButtons").replaceChildren();
+    const mute = document.createElement("button");
+    mute.type = "button";
+    mute.textContent = "Mute microphone";
+    mute.addEventListener("click",async () => {
+      const track = callLocalTracks.find(item => item.kind === "audio");
+      if (!track) return;
+      if (track.isMuted) { await track.unmute(); mute.textContent = "Mute microphone"; }
+      else { await track.mute(); mute.textContent = "Unmute microphone"; }
+    });
+    $("callActionButtons").appendChild(mute);
+    if (call.call_type === "video") {
+      const camera = document.createElement("button");
+      camera.type = "button";
+      camera.textContent = "Turn camera off";
+      camera.addEventListener("click",async () => {
+        const track = callLocalTracks.find(item => item.kind === "video");
+        if (!track) return;
+        if (track.isMuted) { await track.unmute(); camera.textContent = "Turn camera off"; }
+        else { await track.mute(); camera.textContent = "Turn camera on"; }
+      });
+      $("callActionButtons").appendChild(camera);
+    }
+    const end = document.createElement("button");
+    end.type = "button";
+    end.className = "end-call";
+    end.textContent = "End call";
+    end.addEventListener("click",endCall);
+    $("callActionButtons").appendChild(end);
+  } catch (error) {
+    if (activeCallRoom) { activeCallRoom.disconnect(); activeCallRoom = null; }
+    callLocalTracks.forEach(track => track.stop());
+    callLocalTracks = [];
+    throw error;
+  } finally { joiningCallId = null; }
+}
+async function endCall() {
+  if (!activeCall) { cleanupCall(""); return; }
+  const callId = activeCall.id;
+  try { await callRequest({action:"respond-call",callId,decision:"end"}); }
+  catch (error) { setStatus(error.message || "Could not end the call cleanly.",true); }
+  cleanupCall("Call ended.");
+}
+function cleanupCall(message) {
+  if (activeCallRoom) { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); activeCallRoom = null; }
+  callLocalTracks.forEach(track => { try { track.stop(); } catch (_) {} });
+  callLocalTracks = [];
+  activeCall = null;
+  joiningCallId = null;
+  if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
+  hideCallOverlay();
+  if (message) setStatus(message);
+}
+function listenForIncomingCalls() {
+  if (incomingCallChannel) inboxClient.removeChannel(incomingCallChannel);
+  incomingCallChannel = inboxClient.channel("ju-live-incoming-calls-"+me.id)
+    .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},async payload => {
+      if (activeCall || payload.new.status !== "ringing") return;
+      activeCall = payload.new;
+      try { await loadProfiles([payload.new.caller_id]); } catch (_) {}
+      const caller = profilesById.get(payload.new.caller_id);
+      const callerName = caller?.display_name || caller?.username || "JU-LIVE user";
+      showCallOverlay(payload.new.call_type === "video" ? "Incoming video call" : "Incoming audio call","Call from "+callerName,[
+        {label:"Decline",className:"decline-call",action:declineIncomingCall},
+        {label:"Accept",className:"accept-call",action:acceptIncomingCall}
+      ]);
+      watchActiveCall(payload.new.id);
+    }).subscribe();
+}
+$("audioCallButton").addEventListener("click",() => startCall("audio"));
+$("videoCallButton").addEventListener("click",() => startCall("video"));
+
 async function startInbox() {
   const {data,error} = await inboxClient.auth.getUser();
   if (error || !data.user) { window.location.replace("account.html"); return; }
   me = data.user;
+  listenForIncomingCalls();
   try {
     await loadConversations();
     const params = new URLSearchParams(location.search);
