@@ -446,10 +446,11 @@
     const reaction = document.createElement("span");
     reaction.className = "floating-live-reaction";
     reaction.textContent = emoji;
-    reaction.style.setProperty("--reaction-x", (Number.isFinite(x) ? x : rect.width - 58) + "px");
-    reaction.style.setProperty("--reaction-y", (Number.isFinite(y) ? y : rect.height - 150) + "px");
+    reaction.style.setProperty("--reaction-x", ((Number.isFinite(x) ? x : rect.width - 58) + Math.random() * 16 - 8) + "px");
+    reaction.style.setProperty("--reaction-y", ((Number.isFinite(y) ? y : rect.height - 150) + Math.random() * 22 - 11) + "px");
     reaction.style.setProperty("--reaction-drift", (Math.random() * 16 - 8).toFixed(1) + "px");
-    reaction.style.setProperty("--reaction-size", (21 + Math.random() * 5) + "px");
+    reaction.style.setProperty("--reaction-size", (20 + Math.random() * 6) + "px");
+    reaction.style.setProperty("--reaction-duration", (1.02 + Math.random() * 0.24).toFixed(2) + "s");
     stage.appendChild(reaction);
     reaction.addEventListener("animationend", () => reaction.remove(), { once: true });
   }
