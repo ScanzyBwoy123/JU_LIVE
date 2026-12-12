@@ -303,7 +303,7 @@
       $("streamViewers").textContent = "1";
       $("endLiveButton").hidden = false;
       $("pauseLiveButton").hidden = false;
-      $("pauseLiveButton").textContent = "Pause Live";
+      $("pauseLiveButton").querySelector("span").textContent = "Pause live";
       $("closeLiveViewerButton").hidden = true;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
