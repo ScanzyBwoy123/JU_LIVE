@@ -5,6 +5,7 @@
   let room = null;
   let currentStreamId = null;
   let localPreview = null;
+  let localTracks = [];
   let isHost = false;
   let liveStreams = [];
   let currentFeedIndex = -1;
@@ -45,17 +46,19 @@
     if (modal) modal.hidden = false;
   }
 
-  function closeStudio() {
+  function closeStudio(keepTracks = false) {
     const modal = $("liveStudioModal");
     if (modal) modal.hidden = true;
-    stopPreview();
+    stopPreview(!keepTracks);
   }
 
-  function stopPreview() {
-    if (localPreview) {
-      localPreview.getTracks().forEach(track => track.stop());
-      localPreview = null;
+  function stopPreview(stopTracks = true) {
+    if (stopTracks) {
+      localTracks.forEach(track => track.stop());
+      localTracks = [];
+      if (localPreview) localPreview.getTracks().forEach(track => track.stop());
     }
+    localPreview = null;
     const video = $("studioPreview");
     if (video) video.srcObject = null;
   }
@@ -86,10 +89,12 @@
       }
       button.disabled = true;
       button.textContent = "Preparing…";
-      localPreview = await navigator.mediaDevices.getUserMedia({
+      if (localTracks.length) stopPreview();
+      localTracks = await LivekitClient.createLocalTracks({
         video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: true
       });
+      localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
       const video = $("studioPreview");
       video.srcObject = localPreview;
       await video.play();
@@ -98,8 +103,12 @@
       $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
     } catch (error) {
       $("studioStatus").textContent = error.name === "NotAllowedError"
-        ? "Camera and microphone access was not granted. Update your browser permissions to continue."
-        : error.message || "Camera setup could not be completed.";
+        ? "Camera or microphone access was blocked. Allow access for this website in Safari Settings, then try again."
+        : error.name === "NotFoundError"
+          ? "No camera or microphone was found on this device."
+          : error.name === "NotReadableError"
+            ? "Your camera or microphone is being used by another app. Close it and try again."
+            : error.message || "Camera setup could not be completed.";
     } finally {
       button.disabled = false;
       button.textContent = "Enable Camera & Microphone";
@@ -160,7 +169,9 @@
     button.disabled = true;
     button.textContent = "Connecting…";
     try {
-      stopPreview();
+      if (!localTracks.length) {
+        throw new Error("Enable your camera and microphone before starting your broadcast.");
+      }
       const data = await request("create", { title, description, category: "General" });
       currentStreamId = data.streamId;
       isHost = true;
@@ -169,11 +180,11 @@
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
       await room.connect(data.serverUrl, data.token);
-      await room.localParticipant.enableCameraAndMicrophone();
       const container = $("liveVideoContainer");
-      room.localParticipant.videoTrackPublications.forEach(pub => {
-        if (pub.track) attachTrack(pub.track, container);
-      });
+      for (const track of localTracks) {
+        const publication = await room.localParticipant.publishTrack(track);
+        if (track.kind === "video" && publication.track) attachTrack(publication.track, container);
+      }
       const fallback = document.querySelector(".video-stage .stage-content");
       if (fallback) fallback.style.display = "none";
       $("streamCreator").textContent = "You";
@@ -183,7 +194,7 @@
       $("closeLiveViewerButton").hidden = true;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
-      closeStudio();
+      closeStudio(true);
       window.switchPage("live");
       await openLiveChat(currentStreamId);
       notify("Your broadcast is now live.");
@@ -192,6 +203,7 @@
       $("studioStatus").textContent = error.message || "Unable to start your broadcast.";
       notify(error.message || "Unable to start your broadcast.");
       if (room) { room.disconnect(); room = null; }
+      stopPreview();
       if (currentStreamId) {
         try { await request("end", { streamId: currentStreamId }); } catch (_) {}
       }
@@ -210,6 +222,7 @@
     try {
       await request("end", { streamId: currentStreamId });
       if (room) room.disconnect();
+      stopPreview();
       closeLiveChat();
       room = null;
       currentStreamId = null;
