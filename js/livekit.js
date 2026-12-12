@@ -202,12 +202,12 @@
       if (isPaused) {
         localTracks.forEach(track => { if (typeof track.mute === "function") track.mute(); });
         showStreamNotice("This live is paused", "paused");
-        if (button) button.textContent = "Resume Live";
+        if (button) button.querySelector("span").textContent = "Resume live";
         notify("Your live is paused.");
       } else {
         localTracks.forEach(track => { if (typeof track.unmute === "function") track.unmute(); });
         hideStreamNotice();
-        if (button) button.textContent = "Pause Live";
+        if (button) button.querySelector("span").textContent = "Pause live";
         notify("Your live has resumed.");
       }
     } catch (error) {
@@ -787,6 +787,24 @@
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
+    const controlsToggle = $("liveControlsToggle");
+    const controlsMenu = $("liveControlsMenu");
+    controlsToggle?.addEventListener("click", () => {
+      if (!controlsMenu) return;
+      controlsMenu.hidden = !controlsMenu.hidden;
+      controlsToggle.setAttribute("aria-expanded", String(!controlsMenu.hidden));
+    });
+    document.addEventListener("click", event => {
+      if (!controlsMenu || controlsMenu.hidden || event.target.closest("#liveControlsMenu, #liveControlsToggle")) return;
+      controlsMenu.hidden = true;
+      controlsToggle?.setAttribute("aria-expanded", "false");
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && controlsMenu) {
+        controlsMenu.hidden = true;
+        controlsToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
     $("pauseLiveButton")?.addEventListener("click", toggleLivePause);
     $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
