@@ -472,7 +472,8 @@
     });
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
-    $("goLiveButton")?.addEventListener("click", startBroadcast);\n    $("enableStudioMediaButton")?.addEventListener("click", enableStudioMedia);
+    $("goLiveButton")?.addEventListener("click", startBroadcast);
+    $("enableStudioMediaButton")?.addEventListener("click", enableStudioMedia);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
     $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
