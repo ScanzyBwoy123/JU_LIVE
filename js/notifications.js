@@ -54,7 +54,7 @@
       const item = document.createElement("button");
       item.type = "button";
       item.className = "notification-item" + (row.is_read ? "" : " unread");
-      item.setAttribute("aria-label", name + " is live now");
+      item.setAttribute("aria-label", row.notification_type === "direct_message" ? "New message from " + name : name + " is live now");
       const avatar = document.createElement("span");
       avatar.className = "notification-avatar";
       avatar.textContent = name.charAt(0).toUpperCase();
@@ -70,9 +70,9 @@
       const copy = document.createElement("span");
       copy.className = "notification-copy";
       const title = document.createElement("strong");
-      title.textContent = row.notification_type === "stream_started" ? name + " is live now" : "New activity from " + name;
+      title.textContent = row.notification_type === "stream_started" ? name + " is live now" : row.notification_type === "direct_message" ? "New message from " + name : row.notification_type === "new_follower" ? name + " started following you" : row.notification_type === "gift_received" ? name + " sent you a gift" : "New activity from " + name;
       const time = document.createElement("span");
-      time.textContent = timeAgo(row.created_at) + (row.notification_type === "stream_started" ? " · Tap to watch" : "");
+      time.textContent = timeAgo(row.created_at) + (row.notification_type === "stream_started" ? " · Tap to watch" : row.notification_type === "direct_message" ? " · Tap to reply" : "");
       copy.append(title, time);
       item.append(avatar, copy);
       if (!row.is_read) {
@@ -100,7 +100,7 @@
     loading = true;
     try {
       const { data, error } = await client.schema("ju_live").from("notifications")
-        .select("id,user_id,actor_id,notification_type,stream_id,is_read,created_at")
+        .select("id,user_id,actor_id,notification_type,stream_id,conversation_id,is_read,created_at")
         .eq("user_id", userId).order("created_at", { ascending: false }).limit(40);
       if (error) throw error;
       rows = data || [];
@@ -125,6 +125,10 @@
   async function openNotification(row) {
     try {
       await markRead(row);
+      if (row.notification_type === "direct_message" && row.conversation_id) {
+        window.location.href = "inbox.html?conversation=" + encodeURIComponent(row.conversation_id);
+        return;
+      }
       if (row.notification_type !== "stream_started" || !row.stream_id) return;
       const { data: stream, error } = await client.schema("ju_live").from("streams")
         .select("id,host_id,title,description,category,status,started_at,livekit_room_name")
@@ -177,7 +181,7 @@
         try { await loadProfiles([incoming.actor_id]); } catch (_) {}
         render();
         const profile = profiles.get(incoming.actor_id);
-        notify((profile?.display_name || profile?.username || "A creator") + " is live now.");
+        notify(incoming.notification_type === "direct_message" ? "New message from " + (profile?.display_name || profile?.username || "a JU-LIVE user") : (profile?.display_name || profile?.username || "A creator") + " is live now.");
       })
       .subscribe();
   }
