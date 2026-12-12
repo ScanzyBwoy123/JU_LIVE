@@ -540,21 +540,22 @@
   function compactCount(value) {
     const count = Math.max(0, Number(value) || 0);
     if (count < 1000) return Math.floor(count).toLocaleString("en-US");
-    let scaled = count / 1000;
+    let divisor = 1000;
     let suffix = "K";
-    if (scaled >= 1000) {
-      scaled /= 1000;
+    if (count >= 1000000) {
+      divisor = 1000000;
       suffix = "M";
     }
-    if (scaled >= 1000) {
-      scaled /= 1000;
+    if (count >= 1000000000) {
+      divisor = 1000000000;
       suffix = "B";
     }
+    let scaled = count / divisor;
     if (Number(scaled.toFixed(1)) >= 1000 && suffix === "K") {
-      scaled /= 1000;
+      scaled = count / 1000000;
       suffix = "M";
     } else if (Number(scaled.toFixed(1)) >= 1000 && suffix === "M") {
-      scaled /= 1000;
+      scaled = count / 1000000000;
       suffix = "B";
     }
     return Number(scaled.toFixed(1)) + suffix;
