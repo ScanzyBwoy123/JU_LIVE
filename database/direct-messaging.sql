@@ -22,6 +22,9 @@ create table if not exists ju_live.direct_messages (
   created_at timestamptz not null default now()
 );
 create index if not exists direct_messages_conversation_created_idx on ju_live.direct_messages(conversation_id,created_at desc);
+create unique index if not exists ju_live_direct_message_unread_notification_uidx
+on ju_live.notifications(user_id,conversation_id,notification_type)
+where notification_type='direct_message' and conversation_id is not null and is_read=false;
 
 create table if not exists ju_live.direct_message_reads (
   conversation_id uuid not null references ju_live.direct_conversations(id) on delete cascade,
@@ -90,7 +93,8 @@ begin
   into recipient from ju_live.direct_conversations c where c.id=new.conversation_id;
   if recipient is not null then
     insert into ju_live.notifications(user_id,actor_id,notification_type,stream_id,conversation_id,is_read)
-    values(recipient,new.sender_id,'direct_message',null,new.conversation_id,false);
+    values(recipient,new.sender_id,'direct_message',null,new.conversation_id,false)
+    on conflict do nothing;
   end if;
   return new;
 end;
