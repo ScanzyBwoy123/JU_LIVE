@@ -208,8 +208,9 @@ async function openConversation(row,person) {
     messageChannel = null;
     currentConversation = row;
     currentPerson = person || {display_name:"JU-LIVE user",username:"user"};
-    $("chatAvatar").replaceWith(avatarNode(currentPerson,"avatar"));
-    $("chatAvatar").id = "chatAvatar";
+    const chatAvatar = avatarNode(currentPerson,"avatar");
+    chatAvatar.id = "chatAvatar";
+    $("chatAvatar").replaceWith(chatAvatar);
     $("chatName").textContent = currentPerson.display_name || currentPerson.username;
     $("chatHandle").textContent = "@" + (currentPerson.username || "");
     $("messageInput").disabled = false;
