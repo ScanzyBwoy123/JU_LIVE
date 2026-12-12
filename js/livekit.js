@@ -538,7 +538,26 @@
   const reactionCountIds = { "❤️": "liveLikeCount" };
 
   function compactCount(value) {
-    return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Number(value || 0));
+    const count = Math.max(0, Number(value) || 0);
+    if (count < 1000) return Math.floor(count).toLocaleString("en-US");
+    let scaled = count / 1000;
+    let suffix = "K";
+    if (scaled >= 1000) {
+      scaled /= 1000;
+      suffix = "M";
+    }
+    if (scaled >= 1000) {
+      scaled /= 1000;
+      suffix = "B";
+    }
+    if (Number(scaled.toFixed(1)) >= 1000 && suffix === "K") {
+      scaled /= 1000;
+      suffix = "M";
+    } else if (Number(scaled.toFixed(1)) >= 1000 && suffix === "M") {
+      scaled /= 1000;
+      suffix = "B";
+    }
+    return Number(scaled.toFixed(1)) + suffix;
   }
 
   function renderReactionCount(row) {
