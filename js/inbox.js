@@ -58,36 +58,58 @@ async function loadProfiles(ids) {
 }
 async function loadConversations() {
   const schema = inboxClient.schema("ju_live");
-  const {data,error} = await schema.from("direct_conversations").select("*")
-    .or("user_one_id.eq." + me.id + ",user_two_id.eq." + me.id)
-    .order("last_message_at", {ascending:false}).limit(100);
-  if (error) throw error;
-  conversations = data || [];
-  const ids = conversations.map(getOtherId);
-  await loadProfiles(ids);
+  let latest = new Map();
+  let unread = new Map();
+  let offline = !navigator.onLine;
+  if (offline) {
+    const cached = await getCachedInbox();
+    if (!cached) throw new Error("No saved inbox is available offline yet. Open your inbox once while online.");
+    conversations = cached.conversations || [];
+    (cached.profiles || []).forEach(profile => profilesById.set(profile.user_id,profile));
+    latest = new Map(cached.latest || []);
+    unread = new Map(cached.unread || []);
+  } else {
+    const {data,error} = await schema.from("direct_conversations").select("*")
+      .or("user_one_id.eq." + me.id + ",user_two_id.eq." + me.id)
+      .order("last_message_at", {ascending:false}).limit(100);
+    if (error) {
+      const cached = await getCachedInbox();
+      if (!cached) throw error;
+      offline = true;
+      conversations = cached.conversations || [];
+      (cached.profiles || []).forEach(profile => profilesById.set(profile.user_id,profile));
+      latest = new Map(cached.latest || []);
+      unread = new Map(cached.unread || []);
+      setStatus("Showing saved inbox. Connect to the internet to sync new messages.");
+    } else {
+      conversations = data || [];
+      await loadProfiles(conversations.map(getOtherId));
+      if (conversations.length) {
+        const conversationIds = conversations.map(row => row.id);
+        const [readResult,messageResult] = await Promise.all([
+          schema.from("direct_message_reads").select("conversation_id,last_read_at")
+            .eq("user_id",me.id).in("conversation_id",conversationIds),
+          schema.from("direct_messages").select("conversation_id,sender_id,body,attachment_mime,attachment_name,created_at")
+            .in("conversation_id",conversationIds).order("created_at",{ascending:false}).limit(500)
+        ]);
+        if (readResult.error) throw readResult.error;
+        if (messageResult.error) throw messageResult.error;
+        lastReadByConversation = new Map((readResult.data || []).map(row => [row.conversation_id,row.last_read_at]));
+        (messageResult.data || []).forEach(message => {
+          if (!latest.has(message.conversation_id)) latest.set(message.conversation_id,message);
+          const readAt = lastReadByConversation.get(message.conversation_id);
+          if (message.sender_id !== me.id && (!readAt || new Date(message.created_at) > new Date(readAt))) {
+            unread.set(message.conversation_id,(unread.get(message.conversation_id) || 0) + 1);
+          }
+        });
+      }
+      await saveCachedInbox(latest,unread);
+    }
+  }
   if (!conversations.length) {
     $("conversationList").innerHTML = '<div class="empty-list">No private messages yet. Search for a person above to start a conversation.</div>';
     return;
   }
-  const conversationIds = conversations.map(row => row.id);
-  const [readResult,messageResult] = await Promise.all([
-    schema.from("direct_message_reads").select("conversation_id,last_read_at")
-      .eq("user_id",me.id).in("conversation_id",conversationIds),
-    schema.from("direct_messages").select("conversation_id,sender_id,body,attachment_mime,attachment_name,created_at")
-      .in("conversation_id",conversationIds).order("created_at",{ascending:false}).limit(500)
-  ]);
-  if (readResult.error) throw readResult.error;
-  if (messageResult.error) throw messageResult.error;
-  lastReadByConversation = new Map((readResult.data || []).map(row => [row.conversation_id,row.last_read_at]));
-  const latest = new Map();
-  const unread = new Map();
-  (messageResult.data || []).forEach(message => {
-    if (!latest.has(message.conversation_id)) latest.set(message.conversation_id,message);
-    const readAt = lastReadByConversation.get(message.conversation_id);
-    if (message.sender_id !== me.id && (!readAt || new Date(message.created_at) > new Date(readAt))) {
-      unread.set(message.conversation_id,(unread.get(message.conversation_id) || 0) + 1);
-    }
-  });
   const list = $("conversationList");
   list.replaceChildren();
   conversations.forEach(row => {
@@ -193,10 +215,11 @@ function openMessageCache() {
   if (!("indexedDB" in window)) return Promise.reject(new Error("Offline message storage is unavailable."));
   if (!messageCacheDbPromise) {
     messageCacheDbPromise = new Promise((resolve,reject) => {
-      const request = indexedDB.open(messageCacheName,1);
+      const request = indexedDB.open(messageCacheName,2);
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains("conversations")) db.createObjectStore("conversations",{keyPath:"cacheKey"});
+        if (!db.objectStoreNames.contains("inbox")) db.createObjectStore("inbox",{keyPath:"userId"});
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("Could not open offline message storage."));
@@ -206,6 +229,37 @@ function openMessageCache() {
 }
 function messageCacheKey(conversationId) {
   return me.id + ":" + conversationId;
+}
+async function getCachedInbox() {
+  const db = await openMessageCache();
+  return new Promise((resolve,reject) => {
+    const request = db.transaction("inbox","readonly").objectStore("inbox").get(me.id);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function saveCachedInbox(latest,unread) {
+  if (!me) return;
+  try {
+    const db = await openMessageCache();
+    const profiles = conversations.map(row => profilesById.get(getOtherId(row))).filter(Boolean);
+    await new Promise((resolve,reject) => {
+      const tx = db.transaction("inbox","readwrite");
+      tx.objectStore("inbox").put({
+        userId:me.id,
+        conversations,
+        profiles,
+        latest:[...latest.entries()],
+        unread:[...unread.entries()],
+        savedAt:Date.now()
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (error) {
+    console.warn("JU-LIVE offline inbox cache:",error);
+  }
 }
 async function getCachedMessages(conversationId) {
   const db = await openMessageCache();
@@ -256,8 +310,13 @@ async function renderMessage(message) {
   if (message.attachment_path) {
     const attachment = document.createElement("div");
     attachment.className = "message-attachment";
-    const {data,error} = await inboxClient.storage.from("ju-live-message-files").createSignedUrl(message.attachment_path,3600);
-    if (error || !data?.signedUrl) {
+    const signedResult = navigator.onLine
+      ? await inboxClient.storage.from("ju-live-message-files").createSignedUrl(message.attachment_path,3600)
+      : {data:null,error:new Error("Offline")};
+    const {data,error} = signedResult;
+    if (!navigator.onLine) {
+      attachment.textContent = "Connect to the internet to open this attachment.";
+    } else if (error || !data?.signedUrl) {
       attachment.textContent = "Attachment unavailable";
     } else if (message.attachment_mime?.startsWith("image/")) {
       const link = document.createElement("a");
@@ -395,7 +454,7 @@ async function uploadAttachment(file) {
   }
 }
 async function markConversationRead() {
-  if (!currentConversation) return;
+  if (!currentConversation || !navigator.onLine) return;
   const now = new Date().toISOString();
   const {error} = await inboxClient.schema("ju_live").from("direct_message_reads")
     .upsert({conversation_id:currentConversation.id,user_id:me.id,last_read_at:now},{onConflict:"conversation_id,user_id"});
@@ -731,9 +790,9 @@ $("audioCallButton").addEventListener("click",() => startCall("audio"));
 $("videoCallButton").addEventListener("click",() => startCall("video"));
 
 async function startInbox() {
-  const {data,error} = await inboxClient.auth.getUser();
-  if (error || !data.user) { window.location.replace("account.html"); return; }
-  me = data.user;
+  const {data,error} = await inboxClient.auth.getSession();
+  if (error || !data.session?.user) { window.location.replace("account.html"); return; }
+  me = data.session.user;
   listenForIncomingCalls();
   try {
     await loadConversations();
@@ -745,11 +804,13 @@ async function startInbox() {
       const row = conversations.find(item => item.id === conversationId);
       if (row) await openConversation(row,profilesById.get(getOtherId(row)));
     }
-    inboxClient.channel("ju-live-inbox-updates")
-      .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages"},payload => {
-        if (currentConversation?.id === payload.new.conversation_id) renderMessage(payload.new);
-        loadConversations().catch(error => setStatus(error.message,true));
-      }).subscribe();
+    if (navigator.onLine) {
+      inboxClient.channel("ju-live-inbox-updates")
+        .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages"},payload => {
+          if (currentConversation?.id === payload.new.conversation_id) renderMessage(payload.new);
+          loadConversations().catch(error => setStatus(error.message,true));
+        }).subscribe();
+    }
   } catch (error) {
     const message = error.message || "Inbox could not load.";
     const list = $("conversationList");
