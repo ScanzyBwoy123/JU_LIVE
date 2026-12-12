@@ -1173,7 +1173,7 @@
     #live .stage-title h2 { font-size:clamp(17px,3vw,24px); }
     #live .stage-title p { font-size:12px; }
     #live .stage-actions { position:absolute; right:-66px; bottom:0; display:flex; flex-direction:column; gap:13px; }
-    #live .round-action { width:48px; height:48px; border-color:rgba(255,255,255,.22); background:rgba(10,10,15,.48); }
+    #live .round-action { width:46px; height:46px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.2); border-radius:50%; background:rgba(15,15,22,.62); color:#fff; box-shadow:0 5px 18px rgba(0,0,0,.22); backdrop-filter:blur(14px); transition:background .2s ease,transform .2s ease,border-color .2s ease; }\n    #live .round-action:hover { background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.42); transform:translateY(-2px); }\n    #live .round-action svg { width:21px; height:21px; display:block; }
     #live .live-viewer-back { position:absolute; z-index:8; top:max(14px,env(safe-area-inset-top)); left:14px; width:40px; height:40px; border:1px solid rgba(255,255,255,.2); border-radius:50%; color:#fff; background:rgba(0,0,0,.45); font-size:30px; line-height:1; backdrop-filter:blur(10px); }
     #live .live-status { top:max(18px,env(safe-area-inset-top)); left:64px; }
     #live .live-stage-controls { top:max(14px,env(safe-area-inset-top)); right:14px; }
@@ -1756,7 +1756,7 @@
           <div>
 
             <div class="video-stage">
-              <div class="live-feed-hint">SWIPE UP FOR NEXT LIVE</div>
+              
               <div id="liveVideoContainer"></div>
               <button id="closeLiveViewerButton" class="live-viewer-back" type="button" aria-label="Back to discover" title="Back to discover">‹</button>
               <span class="live-status" id="liveStatusBadge" hidden>LIVE</span>
@@ -1828,9 +1828,10 @@
                   <button
                     class="round-action"
                     id="shareButton"
-                    aria-label="Share"
+                    aria-label="Share stream"
+                    title="Share stream"
                   >
-                    ↗
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
                   </button>
 
 
@@ -2000,10 +2001,6 @@
 
           <aside class="chat-panel">
 
-            <div class="chat-head">
-              <strong>LIVE CHAT</strong>
-              <span id="chatAudience">Join the conversation</span>
-            </div>
             <div class="chat-messages" id="chatMessages" aria-live="polite" aria-relevant="additions">
               <div class="chat-empty">Comments will appear here.</div>
             </div>
@@ -3413,7 +3410,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=2"></script>
+  <script src="js/livekit.js?v=3"></script>
 
 </body>
 </html>
