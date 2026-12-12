@@ -1138,7 +1138,7 @@
     .studio-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
     .studio-head h2 { font-size:22px; }
     .studio-close { width:40px; height:40px; border:1px solid var(--border); border-radius:12px; background:#1b1b27; color:#fff; font-size:20px; }
-    .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }
+    .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }\n    .studio-permission { min-height:250px; padding:30px 22px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; border:1px solid var(--border); border-radius:18px; background:radial-gradient(circle at 50% 0,rgba(124,58,237,.18),transparent 55%),#09090f; }\n    .studio-permission[hidden], .studio-preview-wrap[hidden] { display:none !important; }\n    .studio-permission-icon { width:54px; height:54px; display:grid; place-items:center; border-radius:16px; background:rgba(124,58,237,.18); color:#c4a5fd; }\n    .studio-permission-icon svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }\n    .studio-permission h3 { font-size:20px; }\n    .studio-permission p { max-width:430px; color:var(--muted); font-size:13px; line-height:1.6; }\n    .studio-permission small { color:var(--muted); font-size:11px; }
     #studioPreview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
     .studio-form { display:grid; gap:12px; margin-top:16px; }
     .studio-form input,.studio-form textarea { width:100%; padding:13px 14px; color:#fff; border:1px solid var(--border); border-radius:12px; background:#09090f; outline:none; }
@@ -2408,11 +2408,11 @@
         <div><h2 id="studioHeading">Live Studio</h2><p style="color:var(--muted);font-size:13px;margin-top:5px">Check your camera and prepare your broadcast.</p></div>
         <button class="studio-close" id="closeStudioButton" type="button" aria-label="Close studio">×</button>
       </div>
-      <div class="studio-preview-wrap"><video id="studioPreview" autoplay muted playsinline></video></div>
+      <div class="studio-permission" id="studioPermission"><div class="studio-permission-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path><path d="M7 4h5"></path></svg></div><h3>Get ready to go live</h3><p>JU-LIVE needs access to your camera and microphone so viewers can see and hear you during your broadcast.</p><button class="primary-btn" id="enableStudioMediaButton" type="button">Enable Camera &amp; Microphone</button><small>Your browser will ask you to confirm access.</small></div><div class="studio-preview-wrap" id="studioPreviewWrap" hidden><video id="studioPreview" autoplay muted playsinline></video></div>
       <div class="studio-form">
         <input id="studioTitle" maxlength="100" placeholder="Give your live stream a title">
         <textarea id="studioDescription" maxlength="500" placeholder="Tell viewers what your stream is about"></textarea>
-        <p class="studio-status" id="studioStatus">Allow camera and microphone access to continue.</p>
+        <p class="studio-status" id="studioStatus">Enable your camera and microphone when you are ready.</p>
         <div class="studio-actions">
           <button class="secondary-btn" id="cancelStudioButton" type="button">Cancel</button>
           <button class="primary-btn" id="goLiveButton" type="button">Go Live</button>
