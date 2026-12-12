@@ -1125,6 +1125,36 @@
         bottom: 85px;
       }
     }
+  
+    .live-media { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#050508; }
+    #liveVideoContainer { position:absolute; inset:0; z-index:1; background:#050508; }
+    .video-stage .stage-content { z-index:2; pointer-events:none; }
+    .video-stage .stage-overlay { z-index:3; }
+    .live-status { position:absolute; top:18px; left:18px; z-index:4; padding:7px 12px; border-radius:999px; background:#e11d48; font-size:11px; font-weight:800; letter-spacing:.08em; }
+    .live-stage-controls { position:absolute; top:16px; right:16px; z-index:5; display:flex; gap:8px; }
+    .live-stage-controls button { border:1px solid rgba(255,255,255,.16); background:rgba(8,8,13,.76); color:#fff; border-radius:12px; min-width:42px; height:42px; display:grid; place-items:center; backdrop-filter:blur(12px); }
+    .live-stage-controls button.is-off { background:#9f1239; }
+    .live-stage-controls button.end-live { padding:0 14px; display:flex; gap:8px; background:#e11d48; font-weight:700; }
+    .live-stage-controls svg,.studio-actions svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .live-card-button { width:100%; padding:0; text-align:left; color:inherit; cursor:pointer; }
+    .live-cover { background:radial-gradient(circle at 50% 40%,rgba(255,45,120,.55),transparent 35%),linear-gradient(135deg,#21112f,#08080d); }
+    .live-empty { grid-column:1/-1; padding:36px 24px; border:1px solid var(--border); border-radius:20px; color:var(--muted); background:var(--panel); text-align:center; }
+    .studio-modal[hidden] { display:none; }
+    .studio-modal { position:fixed; inset:0; z-index:2000; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.78); backdrop-filter:blur(12px); }
+    .studio-card { width:min(100%,760px); padding:22px; border:1px solid var(--border); border-radius:24px; background:#11111a; box-shadow:0 25px 80px rgba(0,0,0,.5); }
+    .studio-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .studio-head h2 { font-size:22px; }
+    .studio-close { width:40px; height:40px; border:1px solid var(--border); border-radius:12px; background:#1b1b27; color:#fff; font-size:20px; }
+    .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }
+    #studioPreview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+    .studio-form { display:grid; gap:12px; margin-top:16px; }
+    .studio-form input,.studio-form textarea { width:100%; padding:13px 14px; color:#fff; border:1px solid var(--border); border-radius:12px; background:#09090f; outline:none; }
+    .studio-form textarea { resize:vertical; min-height:72px; }
+    .studio-status { min-height:20px; color:var(--muted); font-size:13px; }
+    .studio-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+    .studio-actions button { display:inline-flex; align-items:center; justify-content:center; gap:9px; }
+    @media(max-width:700px) { .studio-card { padding:16px; } .live-stage-controls { top:10px; right:10px; } .live-stage-controls button { min-width:38px; height:38px; } }
+
   </style>
 </head>
 
@@ -1336,13 +1366,14 @@
           <div>
 
             <h3>
-              🔥 Trending Live
+              Live now
             </h3>
 
             <p>
-              Creators streaming right now
+              Real-time broadcasts from the JU-LIVE community
             </p>
 
+            <button class="secondary-btn" id="refreshLiveButton" type="button">Refresh</button>
           </div>
 
         </div>
@@ -1671,6 +1702,14 @@
           <div>
 
             <div class="video-stage">
+
+              <div id="liveVideoContainer"></div>
+              <span class="live-status" id="liveStatusBadge" hidden>LIVE</span>
+              <div class="live-stage-controls">
+                <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+                <button id="toggleMicButton" type="button" aria-label="Toggle microphone" title="Toggle microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
+                <button id="endLiveButton" class="end-live" type="button" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End Live</button>
+              </div>
 
               <div class="stage-content">
 
@@ -2363,6 +2402,26 @@
 
   </nav>
 
+
+
+  <div class="studio-modal" id="liveStudioModal" hidden>
+    <section class="studio-card" role="dialog" aria-modal="true" aria-labelledby="studioHeading">
+      <div class="studio-head">
+        <div><h2 id="studioHeading">Live Studio</h2><p style="color:var(--muted);font-size:13px;margin-top:5px">Check your camera and prepare your broadcast.</p></div>
+        <button class="studio-close" id="closeStudioButton" type="button" aria-label="Close studio">×</button>
+      </div>
+      <div class="studio-preview-wrap"><video id="studioPreview" autoplay muted playsinline></video></div>
+      <div class="studio-form">
+        <input id="studioTitle" maxlength="100" placeholder="Give your live stream a title" value="My JU-LIVE broadcast">
+        <textarea id="studioDescription" maxlength="500" placeholder="Tell viewers what your stream is about"></textarea>
+        <p class="studio-status" id="studioStatus">Allow camera and microphone access to continue.</p>
+        <div class="studio-actions">
+          <button class="secondary-btn" id="cancelStudioButton" type="button">Cancel</button>
+          <button class="primary-btn" id="goLiveButton" type="button">Go Live</button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <!-- =========================
        TOAST
@@ -3442,7 +3501,9 @@
   -->
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/auth.js?v=2"></script>
+  <script src="js/auth.js?v=3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
+  <script src="js/livekit.js?v=1"></script>
 
 </body>
 </html>
