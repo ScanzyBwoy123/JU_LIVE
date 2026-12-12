@@ -10,9 +10,14 @@
   const $ = (id) => document.getElementById(id);
   const client = () => window.JULiveAuth && window.JULiveAuth.getClient();
 
+  let notifyTimer = null;
   function notify(message) {
-    if (typeof window.showToast === "function") window.showToast(message);
-    else console.info(message);
+    const toast = $("toast");
+    if (!toast) { console.info(message); return; }
+    toast.textContent = String(message);
+    toast.classList.add("show");
+    clearTimeout(notifyTimer);
+    notifyTimer = setTimeout(() => toast.classList.remove("show"), 3200);
   }
 
   async function request(action, payload = {}) {
@@ -272,6 +277,7 @@
       replacement.addEventListener("click", openStudio);
     }
     $("closeStudioButton")?.addEventListener("click", closeStudio);
+    $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("goLiveButton")?.addEventListener("click", startBroadcast);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
     $("toggleCameraButton")?.addEventListener("click", () => toggleCamera().catch(e => notify(e.message)));
