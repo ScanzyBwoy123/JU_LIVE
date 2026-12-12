@@ -136,6 +136,8 @@
       const data = await request("create", { title, description, category: "General" });
       currentStreamId = data.streamId;
       isHost = true;
+      $("toggleCameraButton").hidden = false;
+      $("toggleMicButton").hidden = false;
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
       await room.connect(data.serverUrl, data.token);
@@ -199,6 +201,8 @@
       if (room) { room.disconnect(); room = null; }
       currentStreamId = stream.id;
       isHost = false;
+      $("toggleCameraButton").hidden = true;
+      $("toggleMicButton").hidden = true;
       const data = await request("token", { streamId: stream.id, role: "viewer" });
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
