@@ -1174,7 +1174,8 @@
     #live .stage-title p { font-size:12px; }
     #live .stage-actions { position:absolute; right:-66px; bottom:0; display:flex; flex-direction:column; gap:13px; }
     #live .round-action { width:48px; height:48px; border-color:rgba(255,255,255,.22); background:rgba(10,10,15,.48); }
-    #live .live-status { top:max(18px,env(safe-area-inset-top)); left:18px; }
+    #live .live-viewer-back { position:absolute; z-index:8; top:max(14px,env(safe-area-inset-top)); left:14px; width:40px; height:40px; border:1px solid rgba(255,255,255,.2); border-radius:50%; color:#fff; background:rgba(0,0,0,.45); font-size:30px; line-height:1; backdrop-filter:blur(10px); }
+    #live .live-status { top:max(18px,env(safe-area-inset-top)); left:64px; }
     #live .live-stage-controls { top:max(14px,env(safe-area-inset-top)); right:14px; }
     #live .chat-panel { position:absolute; z-index:6; left:14px; bottom:94px; width:min(370px,calc(100vw - 104px)); min-height:0; max-height:34vh; border:0; border-radius:0; background:transparent; overflow:visible; pointer-events:none; }
     #live .chat-head { padding:0 0 8px; border:0; color:#fff; text-shadow:0 1px 8px #000; }
@@ -1193,6 +1194,8 @@
       #live .stage-title { max-width:100%; }
       #live .chat-panel { left:12px; bottom:104px; width:calc(100vw - 96px); max-height:32vh; }
       #live .chat-messages { max-height:20vh; }
+      #live .live-viewer-back { left:10px; }
+      #live .live-status { left:58px; }
       #live .live-stage-controls { right:10px; }
       #live .live-stage-controls button { min-width:40px; height:40px; }
     }
@@ -1750,6 +1753,7 @@
             <div class="video-stage">
               <div class="live-feed-hint">SWIPE UP FOR NEXT LIVE</div>
               <div id="liveVideoContainer"></div>
+              <button id="closeLiveViewerButton" class="live-viewer-back" type="button" aria-label="Back to discover" title="Back to discover">‹</button>
               <span class="live-status" id="liveStatusBadge" hidden>LIVE</span>
               <div class="live-stage-controls">
                 <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
