@@ -205,6 +205,11 @@ async function renderMessage(message) {
       img.src = data.signedUrl;
       img.alt = message.attachment_name || "Shared image";
       img.loading = "lazy";
+      img.onerror = () => {
+        img.remove();
+        link.textContent = "Image preview unavailable — Open image";
+        link.className = "attachment-fallback";
+      };
       link.appendChild(img);
       attachment.appendChild(link);
     } else if (message.attachment_mime?.startsWith("video/")) {
@@ -248,67 +253,76 @@ function formatBytes(bytes) {
   if (!bytes) return "File";
   return bytes < 1048576 ? Math.round(bytes/1024)+" KB" : (bytes/1048576).toFixed(1)+" MB";
 }
+async function prepareAttachment(file) {
+  const originalType = file.type || "";
+  if (!originalType.startsWith("image/") || file.size < 900*1024 || /gif|heic|heif/i.test(originalType)) {
+    return {file,type:originalType || inferAttachmentType(file.name)};
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height = Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();
+    const outputType = originalType === "image/png" ? "image/webp" : originalType === "image/webp" ? "image/webp" : "image/jpeg";
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,outputType,0.82));
+    if (!blob || blob.size >= file.size) return {file,type:originalType};
+    const extension = outputType === "image/webp" ? "webp" : "jpg";
+    const name = file.name.replace(/\.[^.]+$/,"") + "." + extension;
+    return {file:new File([blob],name,{type:outputType,lastModified:Date.now()}),type:outputType};
+  } catch (_) {
+    return {file,type:originalType};
+  }
+}
+function inferAttachmentType(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",heic:"image/heic",heif:"image/heif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",pdf:"application/pdf",txt:"text/plain",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext] || "";
+}
 async function uploadAttachment(file) {
   if (!file || !currentConversation || !me) return;
-  const allowedTypes = [
-    "image/jpeg","image/png","image/gif","image/webp","image/heic","image/heif",
-    "video/mp4","video/webm","video/quicktime","application/pdf","text/plain","application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-  ];
-  if (!allowedTypes.includes(file.type)) { setStatus("This file type is not supported. Choose a photo, video or supported document.",true); return; }
-  if (file.size > 25*1024*1024) { setStatus("Files must be 25 MB or smaller.",true); return; }
   const progress = $("attachmentProgress");
   const toggle = $("attachToggle");
-  progress.textContent = "Preparing " + file.name + "…";
   progress.classList.add("show");
   toggle.disabled = true;
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100) || "attachment";
-  const path = currentConversation.id + "/" + me.id + "/" + Date.now() + "-" + safeName;
+  let uploadedPath = null;
   try {
+    progress.textContent = "Preparing " + file.name + "…";
+    const prepared = await prepareAttachment(file);
+    const uploadFile = prepared.file;
+    const mime = prepared.type || inferAttachmentType(uploadFile.name);
+    const allowedTypes = [
+      "image/jpeg","image/png","image/gif","image/webp","image/heic","image/heif",
+      "video/mp4","video/webm","video/quicktime","application/pdf","text/plain","application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ];
+    if (!allowedTypes.includes(mime)) throw new Error("This file type is not supported. Choose a photo, video or supported document.");
+    if (uploadFile.size > 25*1024*1024) throw new Error("Files must be 25 MB or smaller.");
     const {data:sessionData,error:sessionError} = await inboxClient.auth.getSession();
     if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Your session expired. Sign in again.");
-    progress.textContent = "Uploading " + file.name + "… 0%";
-    await new Promise((resolve,reject) => {
-      const xhr = new XMLHttpRequest();
-      const objectPath = path.split("/").map(encodeURIComponent).join("/");
-      xhr.open("POST","https://eskwphjtiogguhvtktmh.supabase.co/storage/v1/object/ju-live-message-files/" + objectPath);
-      xhr.setRequestHeader("apikey","sb_publishable_3Au4wDDzZ8o7DCyax8eF-Q_lxT-kGJs");
-      xhr.setRequestHeader("Authorization","Bearer " + sessionData.session.access_token);
-      xhr.setRequestHeader("Content-Type",file.type);
-      xhr.setRequestHeader("x-upsert","false");
-      xhr.timeout = 120000;
-      xhr.upload.onprogress = event => {
-        if (event.lengthComputable) progress.textContent = "Uploading " + file.name + "… " + Math.round(event.loaded/event.total*100) + "%";
-      };
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else {
-          let detail = "Storage upload failed (" + xhr.status + ").";
-          try { const response = JSON.parse(xhr.responseText); detail = response.message || response.error || detail; } catch (_) {}
-          reject(new Error(detail));
-        }
-      };
-      xhr.onerror = () => reject(new Error("Network error while uploading. Check your connection and try again."));
-      xhr.ontimeout = () => reject(new Error("Upload timed out after 2 minutes. Try a smaller file or a stronger connection."));
-      xhr.onabort = () => reject(new Error("Upload was cancelled."));
-      xhr.send(file);
+    const safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100) || "attachment";
+    const path = currentConversation.id + "/" + me.id + "/" + Date.now() + "-" + safeName;
+    progress.textContent = uploadFile !== file ? "Uploading optimised image…" : "Uploading " + file.name + "…";
+    const {data:uploadData,error:uploadError} = await inboxClient.storage.from("ju-live-message-files").upload(path,uploadFile,{
+      cacheControl:"3600",upsert:false,contentType:mime
     });
+    if (uploadError) throw uploadError;
+    uploadedPath = uploadData?.path || path;
     progress.textContent = "Sending attachment…";
     const {data:sentMessage,error:messageError} = await inboxClient.schema("ju_live").from("direct_messages").insert({
       conversation_id:currentConversation.id,sender_id:me.id,body:null,
-      attachment_path:path,attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size
+      attachment_path:uploadedPath,attachment_name:uploadFile.name,attachment_mime:mime,attachment_size:uploadFile.size
     }).select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at").single();
-    if (messageError) {
-      await inboxClient.storage.from("ju-live-message-files").remove([path]);
-      throw messageError;
-    }
+    if (messageError) throw messageError;
     setStatus("");
     await renderMessage(sentMessage);
     await loadConversations();
   } catch (error) {
-    setStatus(error.message || "Attachment could not be sent.",true);
+    if (uploadedPath) await inboxClient.storage.from("ju-live-message-files").remove([uploadedPath]);
+    setStatus(error.message || "Attachment could not be sent. Please try again.",true);
   } finally {
     progress.classList.remove("show");
     progress.textContent = "";
