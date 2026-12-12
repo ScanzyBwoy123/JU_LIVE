@@ -215,6 +215,8 @@
     }
   }
 
+  window.JULiveStartBroadcast = startBroadcast;
+
   async function endBroadcast() {
     if (!currentStreamId || !isHost) return;
     const button = $("endLiveButton");
@@ -460,12 +462,6 @@
     });
   }
 
-  document.addEventListener("click", event => {
-    const button = event.target.closest("#goLiveButton");
-    if (!button) return;
-    event.preventDefault();
-    startBroadcast();
-  }, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     bindLiveFeedNavigation();
@@ -479,7 +475,6 @@
     });
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
-    $("goLiveButton")?.addEventListener("click", startBroadcast);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
     $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
