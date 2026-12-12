@@ -11,6 +11,7 @@ const searchBox = document.getElementById("creatorSearch");
 let me = null;
 let creators = [];
 let followingIds = new Set();
+let liveHostIds = new Set();
 
 function makeButton(label, className, action) {
   const button = document.createElement("button");
@@ -41,6 +42,11 @@ function renderCreators() {
     if (person.avatar_url) avatar.style.backgroundImage = "url('" + person.avatar_url.replace(/['()\\\\]/g, "") + "')";
     const name = document.createElement("h2");
     name.textContent = person.display_name;
+    const liveStatus = document.createElement("div");
+    const isLive = liveHostIds.has(person.user_id);
+    liveStatus.className = "creator-status" + (isLive ? " live" : "");
+    liveStatus.innerHTML = '<span class="status-dot"></span><span></span>';
+    liveStatus.lastElementChild.textContent = isLive ? "LIVE NOW" : "OFFLINE";
     const handle = document.createElement("div");
     handle.className = "handle";
     handle.textContent = "@" + person.username;
@@ -72,7 +78,7 @@ function renderCreators() {
       });
       actions.append(follow);
     }
-    card.append(avatar, name, handle, bio, actions);
+    card.append(avatar, liveStatus, name, handle, bio, actions);
     grid.append(card);
   });
 }
@@ -85,9 +91,10 @@ async function startDiscovery() {
   }
   me = auth.user;
   const schema = discoverClient.schema("ju_live");
-  const [people, follows] = await Promise.all([
+  const [people, follows, liveResult] = await Promise.all([
     schema.from("profiles").select("user_id,username,display_name,avatar_url,bio").order("display_name").limit(100),
-    schema.from("follows").select("followed_id").eq("follower_id", me.id)
+    schema.from("follows").select("followed_id").eq("follower_id", me.id),
+    discoverClient.functions.invoke("ju-live-token", { body: { action: "list" } })
   ]);
   if (people.error || follows.error) {
     statusLine.textContent = "Could not load creators: " + (people.error || follows.error).message;
@@ -95,7 +102,13 @@ async function startDiscovery() {
   }
   creators = (people.data || []).filter(person => person.user_id !== me.id);
   followingIds = new Set((follows.data || []).map(row => row.followed_id));
+  liveHostIds = new Set((liveResult.data?.streams || []).map(stream => stream.host_id));
   renderCreators();
+  window.setInterval(async () => {
+    const { data } = await discoverClient.functions.invoke("ju-live-token", { body: { action: "list" } });
+    liveHostIds = new Set((data?.streams || []).map(stream => stream.host_id));
+    renderCreators();
+  }, 30000);
 }
 
 searchBox.addEventListener("input", renderCreators);
