@@ -6,6 +6,7 @@
   let currentStreamId = null;
   let localPreview = null;
   let localTracks = [];
+  let cameraFacingMode = "user";
   let isHost = false;
   let liveStreams = [];
   let currentFeedIndex = -1;
@@ -72,6 +73,7 @@
       }
       showStudio();
       $("studioPreviewWrap").hidden = false;
+      $("studioFlipCameraButton").hidden = false;
       $("studioStatus").textContent = "Requesting camera and microphone access…";
       await enableStudioMedia();
     } catch (error) {
@@ -87,8 +89,9 @@
         throw new Error("Camera access requires a supported browser and a secure connection.");
       }
       if (localTracks.length) stopPreview();
+      cameraFacingMode = "user";
       localTracks = await LivekitClient.createLocalTracks({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: cameraFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: true
       });
       localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
@@ -176,6 +179,7 @@
       isHost = true;
       $("toggleCameraButton").hidden = false;
       $("toggleMicButton").hidden = false;
+      $("liveFlipCameraButton").hidden = false;
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
       await room.connect(data.serverUrl, data.token);
@@ -250,6 +254,7 @@
       isHost = false;
       $("toggleCameraButton").hidden = true;
       $("toggleMicButton").hidden = true;
+      $("liveFlipCameraButton").hidden = true;
       const data = await request("token", { streamId: stream.id, role: "viewer" });
       room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
       bindRoomEvents(room);
@@ -413,6 +418,28 @@
     setMediaButton("toggleCameraButton", room.localParticipant.isCameraEnabled);
   }
 
+  async function flipCamera() {
+    const videoTrack = localTracks.find(track => track.kind === "video");
+    if (!videoTrack || typeof videoTrack.restartTrack !== "function") { notify("Camera switching is not available on this device."); return; }
+    const nextFacingMode = cameraFacingMode === "user" ? "environment" : "user";
+    const studioButton = $("studioFlipCameraButton");
+    const liveButton = $("liveFlipCameraButton");
+    [studioButton, liveButton].filter(Boolean).forEach(button => { button.disabled = true; });
+    try {
+      await videoTrack.restartTrack({ facingMode: nextFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } });
+      cameraFacingMode = nextFacingMode;
+      const preview = $("studioPreview");
+      const previewWrap = $("studioPreviewWrap");
+      if (preview && previewWrap && !previewWrap.hidden) {
+        localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
+        preview.srcObject = localPreview;
+        await preview.play();
+      }
+      notify(cameraFacingMode === "environment" ? "Rear camera selected." : "Front camera selected.");
+    } catch (error) { notify(error.message || "Could not switch camera. Try again."); }
+    finally { [studioButton, liveButton].filter(Boolean).forEach(button => { button.disabled = false; }); }
+  }
+
   async function toggleMicrophone() {
     if (!room || !isHost) return;
     await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
@@ -481,6 +508,8 @@
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendLiveComment(); }
     });
     $("toggleCameraButton")?.addEventListener("click", () => toggleCamera().catch(e => notify(e.message)));
+    $("studioFlipCameraButton")?.addEventListener("click", flipCamera);
+    $("liveFlipCameraButton")?.addEventListener("click", flipCamera);
     $("toggleMicButton")?.addEventListener("click", () => toggleMicrophone().catch(e => notify(e.message)));
     $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
     loadLiveStreams();
