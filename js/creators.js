@@ -11,7 +11,7 @@ const searchBox = document.getElementById("creatorSearch");
 let me = null;
 let creators = [];
 let followingIds = new Set();
-let liveHostIds = new Set();
+let liveHostStatuses = new Map();
 
 function makeButton(label, className, action) {
   const button = document.createElement("button");
@@ -43,10 +43,10 @@ function renderCreators() {
     const name = document.createElement("h2");
     name.textContent = person.display_name;
     const liveStatus = document.createElement("div");
-    const isLive = liveHostIds.has(person.user_id);
-    liveStatus.className = "creator-status" + (isLive ? " live" : "");
+    const streamStatus = liveHostStatuses.get(person.user_id) || "offline";
+    liveStatus.className = "creator-status" + (streamStatus === "live" ? " live" : streamStatus === "paused" ? " paused" : "");
     liveStatus.innerHTML = '<span class="status-dot"></span><span></span>';
-    liveStatus.lastElementChild.textContent = isLive ? "LIVE NOW" : "OFFLINE";
+    liveStatus.lastElementChild.textContent = streamStatus === "live" ? "LIVE NOW" : streamStatus === "paused" ? "PAUSED" : "OFFLINE";
     const handle = document.createElement("div");
     handle.className = "handle";
     handle.textContent = "@" + person.username;
@@ -102,11 +102,11 @@ async function startDiscovery() {
   }
   creators = (people.data || []).filter(person => person.user_id !== me.id);
   followingIds = new Set((follows.data || []).map(row => row.followed_id));
-  liveHostIds = new Set((liveResult.data?.streams || []).map(stream => stream.host_id));
+  liveHostStatuses = new Map((liveResult.data?.streams || []).map(stream => [stream.host_id, stream.status]));
   renderCreators();
   window.setInterval(async () => {
     const { data } = await discoverClient.functions.invoke("ju-live-token", { body: { action: "list" } });
-    liveHostIds = new Set((data?.streams || []).map(stream => stream.host_id));
+    liveHostStatuses = new Map((data?.streams || []).map(stream => [stream.host_id, stream.status]));
     renderCreators();
   }, 30000);
 }
