@@ -76,22 +76,20 @@ main{max-width:1180px;margin:28px auto;padding:0 18px}
 <div class="composer-tools">
 <button class="attach-plus" id="attachToggle" type="button" aria-label="Add attachment" aria-expanded="false">+</button>
 <div class="attach-menu" id="attachMenu">
-<button type="button" data-pick="photo"><span>▧</span> Photos</button>
-<button type="button" data-pick="video"><span>▶</span> Videos</button>
+<button type="button" data-pick="gallery"><span>▧</span> Gallery</button>
 <button type="button" data-pick="document"><span>▤</span> Documents</button>
 </div>
 </div>
 <input id="messageInput" maxlength="2000" placeholder="Write a private message…" autocomplete="off" disabled>
 <button id="sendMessage" type="submit" disabled>Send</button>
 </form>
-<input id="photoPicker" type="file" accept="image/*" hidden>
-<input id="videoPicker" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
+<input id="galleryPicker" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden>
 <input id="documentPicker" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 </section>
 </section>
 <p class="status" id="inboxStatus" role="status"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/inbox.js?v=4"></script>
+<script src="js/inbox.js?v=5"></script>
 </body>
 </html>
