@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08080d">
+<title>My Profile | JU-LIVE</title>
+<style>
+:root{color-scheme:dark;--bg:#08080d;--panel:#12121a;--muted:#a0a0ae;--pink:#ff2d78;--purple:#7c3aed;--border:#ffffff18}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 5%,#32102c 0,transparent 30%),var(--bg);color:#fff;font-family:Arial,sans-serif;padding:24px}
+header{max-width:1050px;margin:0 auto 26px;display:flex;justify-content:space-between;align-items:center;gap:14px}.brand{font-size:25px;font-weight:900}.brand span{color:var(--pink)}a{color:#ff80aa;text-decoration:none}.header-actions{display:flex;gap:10px;align-items:center}button{font:inherit;cursor:pointer}.ghost,.save{border-radius:12px;padding:11px 15px;color:#fff;font-weight:700}.ghost{background:#ffffff0b;border:1px solid var(--border)}.save{border:0;background:linear-gradient(135deg,var(--pink),var(--purple));padding:14px 20px}.save:disabled{opacity:.6}
+main{max-width:1050px;margin:auto}.heading{margin:30px 0 20px}.heading h1{font-size:clamp(30px,5vw,42px);margin:0 0 8px}.heading p{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns: minmax(260px,.8fr) minmax(320px,1.2fr);gap:20px}.card{background:linear-gradient(145deg,#171722,#101018);border:1px solid var(--border);border-radius:22px;padding:25px}.preview{text-align:center}.avatar{width:112px;height:112px;border-radius:50%;margin:8px auto 18px;display:grid;place-items:center;font-size:42px;font-weight:900;background:linear-gradient(135deg,#3b82f6,var(--purple));background-size:cover;background-position:center;border:3px solid #ffffff22}.avatar.has-image{color:transparent}.preview h2{margin:0 0 6px}.handle{color:#ff80aa}.bio{color:#c1c1cd;line-height:1.55;min-height:42px;margin:18px 0}.stats{display:flex;justify-content:center;gap:42px;border-top:1px solid var(--border);padding-top:18px}.stats strong{display:block;font-size:23px}.stats span{font-size:12px;color:var(--muted)}
+.card h2{font-size:20px;margin:0 0 22px}label{display:block;color:#c9c9d3;font-size:13px;margin:17px 0 8px}input,textarea{width:100%;border:1px solid #383846;border-radius:12px;background:#09090f;color:#fff;padding:13px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--pink)}textarea{min-height:110px;resize:vertical}small{color:var(--muted);display:block;margin-top:7px;line-height:1.4}#profileMessage{min-height:22px;margin:15px 0 0;font-size:14px;line-height:1.5}
+@media(max-width:760px){body{padding:16px}.layout{grid-template-columns:1fr}.card{padding:20px}header{align-items:flex-start}.brand{font-size:22px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">JU<span>•</span>LIVE</a><div class="header-actions"><a class="ghost" href="index.html">Home</a><button class="ghost" id="logoutProfile">Log out</button></div></header>
+<main>
+<div class="heading"><h1>Your creator profile</h1><p>Manage how viewers see you across JU-LIVE.</p></div>
+<div class="layout">
+<section class="card preview">
+<div class="avatar" id="profileAvatar">J</div>
+<h2 id="profileName">Loading profile…</h2>
+<div class="handle" id="profileHandle">@username</div>
+<p class="bio" id="profileBio">Your bio will appear here.</p>
+<div class="stats"><div><strong id="followerCount">—</strong><span>Followers</span></div><div><strong id="followingCount">—</strong><span>Following</span></div></div>
+</section>
+<section class="card">
+<h2>Edit profile</h2>
+<form id="profileForm">
+<label for="username">Unique username</label><input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required><small>3–24 letters, numbers or underscores. Must be unique.</small>
+<label for="displayName">Display name</label><input id="displayName" maxlength="60" required>
+<label for="avatarUrl">Profile photo URL</label><input id="avatarUrl" type="url" placeholder="https://example.com/photo.jpg"><small>Use a public HTTPS image URL for now. Direct photo uploads will be added separately.</small>
+<label for="bio">Bio</label><textarea id="bio" maxlength="300" placeholder="Tell viewers a little about yourself…"></textarea><small>Maximum 300 characters.</small>
+<p id="profileMessage" role="status" aria-live="polite"></p>
+<button class="save" id="saveProfile" type="submit">Save profile</button>
+</form>
+</section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/profile.js"></script>
+</body>
+</html>
