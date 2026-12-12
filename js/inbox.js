@@ -177,7 +177,7 @@ async function startConversation(otherId, person) {
     setStatus("");
   } catch (error) { setStatus(error.message || "Could not open this conversation.",true); }
 }
-async async function renderMessage(message) {
+async function renderMessage(message) {
   const container = $("messages");
   if (container.querySelector('[data-message-id="'+message.id+'"]')) return;
   container.querySelector(".chat-empty")?.remove();
