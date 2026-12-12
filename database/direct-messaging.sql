@@ -147,3 +147,33 @@ for insert to authenticated with check (
 drop policy if exists "JU Live users can delete their own attachments" on storage.objects;
 create policy "JU Live users can delete their own attachments" on storage.objects
 for delete to authenticated using (bucket_id='ju-live-message-files' and (storage.foldername(name))[2]=(select auth.uid())::text);
+
+
+-- Private one-to-one audio and video calls
+create table if not exists ju_live.call_sessions (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references ju_live.direct_conversations(id) on delete cascade,
+  caller_id uuid not null references auth.users(id) on delete cascade,
+  callee_id uuid not null references auth.users(id) on delete cascade,
+  room_name text not null unique,
+  call_type text not null check (call_type in ('audio','video')),
+  status text not null default 'ringing' check (status in ('ringing','accepted','rejected','ended','missed')),
+  created_at timestamptz not null default now(),
+  answered_at timestamptz,
+  ended_at timestamptz,
+  constraint call_sessions_distinct_users check (caller_id <> callee_id)
+);
+create index if not exists call_sessions_callee_status_idx on ju_live.call_sessions(callee_id,status,created_at desc);
+create index if not exists call_sessions_caller_created_idx on ju_live.call_sessions(caller_id,created_at desc);
+alter table ju_live.call_sessions enable row level security;
+drop policy if exists "Call participants can view their calls" on ju_live.call_sessions;
+create policy "Call participants can view their calls" on ju_live.call_sessions
+for select to authenticated using ((select auth.uid())=caller_id or (select auth.uid())=callee_id);
+revoke all on ju_live.call_sessions from anon, authenticated;
+grant select on ju_live.call_sessions to authenticated;
+do $$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='ju_live' and tablename='call_sessions') then
+   alter publication supabase_realtime add table ju_live.call_sessions;
+ end if;
+end $$;
