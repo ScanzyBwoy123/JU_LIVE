@@ -374,7 +374,23 @@ async function openConversation(row,person) {
       }).subscribe();
     await loadConversations();
     $("messageInput").focus();
-  } catch (error) { setStatus(error.message || "Could not load messages.",true); }
+  } catch (error) {
+    const message = error.message || "Could not load messages.";
+    $("messages").replaceChildren();
+    const notice = document.createElement("div");
+    notice.className = "chat-empty";
+    notice.textContent = "Could not load this conversation: " + message;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "primary";
+    retry.textContent = "Try again";
+    retry.style.cssText = "min-height:42px;margin:14px auto 0;padding:0 18px";
+    retry.addEventListener("click",() => openConversation(row,currentPerson));
+    notice.appendChild(document.createElement("br"));
+    notice.appendChild(retry);
+    $("messages").appendChild(notice);
+    setStatus(message,true);
+  }
 }
 $("messageForm").addEventListener("submit",async event => {
   event.preventDefault();
@@ -443,6 +459,23 @@ async function startInbox() {
         if (currentConversation?.id === payload.new.conversation_id) renderMessage(payload.new);
         loadConversations().catch(error => setStatus(error.message,true));
       }).subscribe();
-  } catch (error) { setStatus(error.message || "Inbox could not load.",true); }
+  } catch (error) {
+    const message = error.message || "Inbox could not load.";
+    const list = $("conversationList");
+    list.replaceChildren();
+    const notice = document.createElement("div");
+    notice.className = "empty-list";
+    notice.textContent = "Your conversations could not be loaded: " + message;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "primary";
+    retry.textContent = "Retry loading inbox";
+    retry.style.cssText = "min-height:40px;margin-top:14px;padding:0 14px";
+    retry.addEventListener("click",() => startInbox());
+    notice.appendChild(document.createElement("br"));
+    notice.appendChild(retry);
+    list.appendChild(notice);
+    setStatus(message,true);
+  }
 }
 startInbox();
