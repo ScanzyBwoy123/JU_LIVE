@@ -1,211 +1,194 @@
 "use strict";
 
-/*
- * JU LIVE Authentication
- * Step 1: Local account system
- *
- * NOTE:
- * This is the first frontend authentication layer.
- * Later we can connect it to a real backend/database provider.
- */
+const JU_SUPABASE_URL = "https://eskwphjtiogguhvtktmh.supabase.co";
+const JU_SUPABASE_KEY = "sb_publishable_3Au4wDDzZ8o7DCyax8eF-Q_lxT-kGJs";
 
-const JU_AUTH_KEY = "ju_live_users";
-const JU_SESSION_KEY = "ju_live_session";
+let juSupabaseClient = null;
+let juCurrentUser = null;
 
-function getUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(JU_AUTH_KEY)) || [];
-  } catch (error) {
-    return [];
+function juAuthMessage(message) {
+  const target = document.getElementById("authMessage");
+  if (target) target.textContent = message || "";
+}
+
+function juGetClient() {
+  if (!window.supabase || !window.supabase.createClient) {
+    throw new Error("Authentication service could not load. Refresh and try again.");
   }
+  if (!juSupabaseClient) {
+    juSupabaseClient = window.supabase.createClient(
+      JU_SUPABASE_URL,
+      JU_SUPABASE_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      }
+    );
+  }
+  return juSupabaseClient;
 }
 
-function saveUsers(users) {
-  localStorage.setItem(JU_AUTH_KEY, JSON.stringify(users));
-}
-
-function createAccount(name, email, password) {
+async function createAccount(name, email, password) {
   name = String(name || "").trim();
   email = String(email || "").trim().toLowerCase();
   password = String(password || "");
 
   if (!name || !email || !password) {
-    return {
-      success: false,
-      message: "Please complete all fields."
-    };
+    return { success: false, message: "Complete all fields." };
+  }
+  if (password.length < 8) {
+    return { success: false, message: "Use a password with at least 8 characters." };
   }
 
-  if (password.length < 6) {
+  try {
+    const { data, error } = await juGetClient().auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name, app: "ju_live" },
+        emailRedirectTo: window.location.origin + window.location.pathname.replace(/[^/]*$/, "index.html")
+      }
+    });
+    if (error) throw error;
+
+    if (data.session) {
+      juCurrentUser = data.user;
+      return { success: true, message: "Account created. You are signed in.", user: data.user };
+    }
     return {
-      success: false,
-      message: "Password must contain at least 6 characters."
+      success: true,
+      message: "Account created. Check your email to confirm your address before signing in.",
+      user: data.user,
+      confirmationRequired: true
     };
+  } catch (error) {
+    return { success: false, message: error.message || "Could not create your account." };
   }
-
-  const users = getUsers();
-
-  if (users.some(user => user.email === email)) {
-    return {
-      success: false,
-      message: "An account with this email already exists."
-    };
-  }
-
-  const user = {
-    id: "user_" + Date.now(),
-    name,
-    email,
-    password,
-    createdAt: new Date().toISOString(),
-    ageVerified: false,
-    premium: false
-  };
-
-  users.push(user);
-  saveUsers(users);
-
-  return {
-    success: true,
-    message: "Account created successfully.",
-    user
-  };
 }
 
-function login(email, password) {
+async function login(email, password) {
   email = String(email || "").trim().toLowerCase();
   password = String(password || "");
+  if (!email || !password) return { success: false, message: "Enter your email and password." };
 
-  const users = getUsers();
-
-  const user = users.find(
-    account =>
-      account.email === email &&
-      account.password === password
-  );
-
-  if (!user) {
-    return {
-      success: false,
-      message: "Incorrect email or password."
-    };
-  }
-
-  localStorage.setItem(
-    JU_SESSION_KEY,
-    JSON.stringify({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      ageVerified: user.ageVerified,
-      premium: user.premium
-    })
-  );
-
-  return {
-    success: true,
-    message: "Login successful.",
-    user
-  };
-}
-
-function logout() {
-  localStorage.removeItem(JU_SESSION_KEY);
-}
-
-function getCurrentUser() {
   try {
-    return JSON.parse(
-      localStorage.getItem(JU_SESSION_KEY)
-    );
+    const { data, error } = await juGetClient().auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    juCurrentUser = data.user;
+    return { success: true, message: "Signed in successfully.", user: data.user };
+  } catch (error) {
+    return { success: false, message: error.message || "Sign-in failed." };
+  }
+}
+
+async function logout() {
+  try {
+    const { error } = await juGetClient().auth.signOut();
+    if (error) throw error;
+    juCurrentUser = null;
+    return true;
+  } catch (error) {
+    juAuthMessage(error.message);
+    return false;
+  }
+}
+
+async function getCurrentUser() {
+  try {
+    const { data, error } = await juGetClient().auth.getUser();
+    if (error) return null;
+    juCurrentUser = data.user || null;
+    return juCurrentUser;
   } catch (error) {
     return null;
   }
 }
 
 function isLoggedIn() {
-  return !!getCurrentUser();
+  return Boolean(juCurrentUser);
 }
 
-function requireLogin() {
-  if (!isLoggedIn()) {
-    return false;
-  }
-
-  return true;
-}
-
-function setAgeVerified(value) {
-  const user = getCurrentUser();
-
-  if (!user) {
-    return false;
-  }
-
-  const users = getUsers();
-
-  const index = users.findIndex(
-    account => account.id === user.id
-  );
-
-  if (index === -1) {
-    return false;
-  }
-
-  users[index].ageVerified = Boolean(value);
-  saveUsers(users);
-
-  user.ageVerified = Boolean(value);
-
-  localStorage.setItem(
-    JU_SESSION_KEY,
-    JSON.stringify(user)
-  );
-
-  return true;
+async function requireLogin() {
+  const user = await getCurrentUser();
+  return Boolean(user);
 }
 
 function isAgeVerified() {
-  const user = getCurrentUser();
-
-  return !!(user && user.ageVerified);
-}
-
-function setPremiumStatus(value) {
-  const user = getCurrentUser();
-
-  if (!user) {
-    return false;
-  }
-
-  const users = getUsers();
-
-  const index = users.findIndex(
-    account => account.id === user.id
-  );
-
-  if (index === -1) {
-    return false;
-  }
-
-  users[index].premium = Boolean(value);
-  saveUsers(users);
-
-  user.premium = Boolean(value);
-
-  localStorage.setItem(
-    JU_SESSION_KEY,
-    JSON.stringify(user)
-  );
-
-  return true;
+  return false;
 }
 
 function hasPremiumAccess() {
-  const user = getCurrentUser();
-
-  return !!(user && user.premium);
+  return false;
 }
+
+function setAgeVerified() {
+  return false;
+}
+
+function setPremiumStatus() {
+  return false;
+}
+
+async function juRefreshAuthBar() {
+  const user = await getCurrentUser();
+  const userLabel = document.getElementById("authUser");
+  const loginButton = document.getElementById("loginButton");
+  const logoutButton = document.getElementById("logoutButton");
+
+  if (userLabel) userLabel.textContent = user ? (user.user_metadata?.full_name || user.email) : "";
+  if (loginButton) loginButton.style.display = user ? "none" : "inline-flex";
+  if (logoutButton) logoutButton.style.display = user ? "inline-flex" : "none";
+}
+
+document.addEventListener("DOMContentLoaded", async function () {
+  juGetClient();
+  await juRefreshAuthBar();
+
+  const logoutButton = document.getElementById("logoutButton");
+  if (logoutButton) {
+    logoutButton.addEventListener("click", async function () {
+      const ok = await logout();
+      if (ok) {
+        await juRefreshAuthBar();
+        window.location.reload();
+      }
+    });
+  }
+
+  const form = document.getElementById("juAuthForm");
+  if (form) {
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+
+      const mode = form.dataset.mode;
+      const email = document.getElementById("juEmail")?.value;
+      const password = document.getElementById("juPassword")?.value;
+      let result;
+
+      if (mode === "register") {
+        result = await createAccount(
+          document.getElementById("juName")?.value,
+          email,
+          password
+        );
+      } else {
+        result = await login(email, password);
+      }
+
+      juAuthMessage(result.message);
+      if (submit) submit.disabled = false;
+
+      if (result.success && !result.confirmationRequired) {
+        window.location.href = "index.html";
+      }
+    });
+  }
+});
 
 window.JULiveAuth = {
   createAccount,
