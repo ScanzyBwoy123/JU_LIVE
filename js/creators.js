@@ -60,6 +60,10 @@ function renderCreators() {
     });
     actions.append(view);
     if (person.user_id !== me.id) {
+      const message = makeButton("Message", "message", () => {
+        window.location.href = "inbox.html?user=" + encodeURIComponent(person.user_id);
+      });
+      actions.append(message);
       const isFollowing = followingIds.has(person.user_id);
       const follow = makeButton(isFollowing ? "Following" : "Follow", "follow", async () => {
         follow.disabled = true;
