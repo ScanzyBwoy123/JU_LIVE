@@ -1,0 +1,108 @@
+-- JU-LIVE private direct messaging
+create table if not exists ju_live.direct_conversations (
+  id uuid primary key default gen_random_uuid(),
+  user_one_id uuid not null references auth.users(id) on delete cascade,
+  user_two_id uuid not null references auth.users(id) on delete cascade,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now(),
+  constraint direct_conversations_distinct_users check (user_one_id <> user_two_id),
+  constraint direct_conversations_creator_is_member check (created_by = user_one_id or created_by = user_two_id)
+);
+create unique index if not exists direct_conversations_pair_uidx
+on ju_live.direct_conversations (least(user_one_id,user_two_id),greatest(user_one_id,user_two_id));
+create index if not exists direct_conversations_user_one_idx on ju_live.direct_conversations(user_one_id,last_message_at desc);
+create index if not exists direct_conversations_user_two_idx on ju_live.direct_conversations(user_two_id,last_message_at desc);
+
+create table if not exists ju_live.direct_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references ju_live.direct_conversations(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists direct_messages_conversation_created_idx on ju_live.direct_messages(conversation_id,created_at desc);
+
+create table if not exists ju_live.direct_message_reads (
+  conversation_id uuid not null references ju_live.direct_conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  last_read_at timestamptz not null default now(),
+  primary key(conversation_id,user_id)
+);
+
+alter table ju_live.notifications add column if not exists conversation_id uuid references ju_live.direct_conversations(id) on delete cascade;
+alter table ju_live.notifications drop constraint if exists notifications_notification_type_check;
+alter table ju_live.notifications add constraint notifications_notification_type_check
+check (notification_type = any(array['new_follower'::text,'stream_started'::text,'gift_received'::text,'direct_message'::text]));
+
+alter table ju_live.direct_conversations enable row level security;
+alter table ju_live.direct_messages enable row level security;
+alter table ju_live.direct_message_reads enable row level security;
+
+drop policy if exists "Users can view their direct conversations" on ju_live.direct_conversations;
+create policy "Users can view their direct conversations" on ju_live.direct_conversations
+for select to authenticated using ((select auth.uid())=user_one_id or (select auth.uid())=user_two_id);
+drop policy if exists "Users can start direct conversations" on ju_live.direct_conversations;
+create policy "Users can start direct conversations" on ju_live.direct_conversations
+for insert to authenticated with check (created_by=(select auth.uid()) and ((select auth.uid())=user_one_id or (select auth.uid())=user_two_id));
+
+drop policy if exists "Participants can read direct messages" on ju_live.direct_messages;
+create policy "Participants can read direct messages" on ju_live.direct_messages
+for select to authenticated using (exists(select 1 from ju_live.direct_conversations c where c.id=direct_messages.conversation_id and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id)));
+drop policy if exists "Participants can send direct messages" on ju_live.direct_messages;
+create policy "Participants can send direct messages" on ju_live.direct_messages
+for insert to authenticated with check (sender_id=(select auth.uid()) and exists(select 1 from ju_live.direct_conversations c where c.id=direct_messages.conversation_id and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id)));
+
+drop policy if exists "Users can view their own message read state" on ju_live.direct_message_reads;
+create policy "Users can view their own message read state" on ju_live.direct_message_reads
+for select to authenticated using (user_id=(select auth.uid()) and exists(select 1 from ju_live.direct_conversations c where c.id=direct_message_reads.conversation_id and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id)));
+drop policy if exists "Users can create their own message read state" on ju_live.direct_message_reads;
+create policy "Users can create their own message read state" on ju_live.direct_message_reads
+for insert to authenticated with check (user_id=(select auth.uid()) and exists(select 1 from ju_live.direct_conversations c where c.id=direct_message_reads.conversation_id and ((select auth.uid())=c.user_one_id or (select auth.uid())=c.user_two_id)));
+drop policy if exists "Users can update their own message read state" on ju_live.direct_message_reads;
+create policy "Users can update their own message read state" on ju_live.direct_message_reads
+for update to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
+
+grant usage on schema ju_live to authenticated;
+grant select,insert on ju_live.direct_conversations to authenticated;
+grant select,insert on ju_live.direct_messages to authenticated;
+grant select,insert,update on ju_live.direct_message_reads to authenticated;
+
+create or replace function ju_live.bump_direct_conversation_last_message()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  update ju_live.direct_conversations set last_message_at=new.created_at where id=new.conversation_id;
+  return new;
+end;
+$$;
+revoke all on function ju_live.bump_direct_conversation_last_message() from public,anon,authenticated;
+drop trigger if exists direct_message_bump_conversation on ju_live.direct_messages;
+create trigger direct_message_bump_conversation after insert on ju_live.direct_messages
+for each row execute function ju_live.bump_direct_conversation_last_message();
+
+create or replace function ju_live.notify_direct_message_recipient()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare recipient uuid;
+begin
+  select case when c.user_one_id=new.sender_id then c.user_two_id else c.user_one_id end
+  into recipient from ju_live.direct_conversations c where c.id=new.conversation_id;
+  if recipient is not null then
+    insert into ju_live.notifications(user_id,actor_id,notification_type,stream_id,conversation_id,is_read)
+    values(recipient,new.sender_id,'direct_message',null,new.conversation_id,false);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function ju_live.notify_direct_message_recipient() from public,anon,authenticated;
+drop trigger if exists direct_message_notification on ju_live.direct_messages;
+create trigger direct_message_notification after insert on ju_live.direct_messages
+for each row execute function ju_live.notify_direct_message_recipient();
+
+do $$
+begin
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='ju_live' and tablename='direct_messages') then
+    alter publication supabase_realtime add table ju_live.direct_messages;
+  end if;
+end $$;
