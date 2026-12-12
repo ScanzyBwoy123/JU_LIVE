@@ -225,5 +225,6 @@ window.JULiveAuth = {
   setAgeVerified,
   isAgeVerified,
   setPremiumStatus,
-  hasPremiumAccess
+  hasPremiumAccess,
+  getClient: juGetClient
 };
