@@ -1167,8 +1167,12 @@
     #live .video-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; border:0; border-radius:0; }
     #liveVideoContainer { position:absolute; inset:0; }
     #live .live-media { object-fit:cover; }
-    .floating-live-heart { position:absolute; z-index:9; left:var(--heart-x,50%); top:var(--heart-y,50%); pointer-events:none; font-size:clamp(34px,8vw,56px); line-height:1; filter:drop-shadow(0 4px 10px rgba(255,45,120,.35)); transform-origin:center; animation:liveHeartFloat .82s cubic-bezier(.2,.7,.25,1) forwards; will-change:transform,opacity; }
-    @keyframes liveHeartFloat { 0% { opacity:0; transform:translate(-50%,-25%) scale(.42) rotate(-10deg); } 12% { opacity:1; transform:translate(-50%,-35%) scale(.62) rotate(5deg); } 58% { opacity:1; transform:translate(calc(-50% + var(--heart-drift,0px)*.45),-105px) scale(1.08) rotate(-4deg); } 100% { opacity:0; transform:translate(calc(-50% + var(--heart-drift,0px)),-175px) scale(1.48) rotate(10deg); } }
+    .floating-live-reaction { position:absolute; z-index:9; left:var(--reaction-x,50%); top:var(--reaction-y,65%); pointer-events:none; font-size:var(--reaction-size,24px); line-height:1; filter:drop-shadow(0 2px 5px rgba(0,0,0,.22)); transform-origin:center; animation:liveReactionFlow 1.12s cubic-bezier(.18,.68,.25,1) forwards; will-change:transform,opacity; }
+    @keyframes liveReactionFlow { 0% { opacity:0; transform:translate(-50%,0) scale(.72) rotate(-5deg); } 10% { opacity:1; transform:translate(-50%,-5px) scale(1) rotate(3deg); } 72% { opacity:.92; transform:translate(calc(-50% + var(--reaction-drift,0px)*.65),-94px) scale(1.04) rotate(-3deg); } 100% { opacity:0; transform:translate(calc(-50% + var(--reaction-drift,0px)),-132px) scale(.92) rotate(5deg); } }
+    #live .live-reaction-picker { position:fixed; z-index:12; right:12px; bottom:calc(27vh + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:4px; padding:5px; border:1px solid rgba(255,255,255,.16); border-radius:999px; background:rgba(8,8,13,.62); backdrop-filter:blur(12px); }
+    #live .live-reaction-picker button { position:relative; width:32px; height:32px; min-width:32px; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; font-size:20px; line-height:1; }
+    #live .live-reaction-picker button:active { transform:scale(.88); }
+    #live .live-reaction-picker small { position:absolute; right:-2px; bottom:-3px; min-width:13px; padding:1px 3px; border-radius:8px; background:#171722; color:#fff; font-size:8px; line-height:1.1; }
     #live .stage-content { background:radial-gradient(circle at center,rgba(20,20,30,.25),rgba(0,0,0,.7)); }
     #live .stage-overlay { left:18px; right:84px; bottom:max(24px,env(safe-area-inset-bottom)); align-items:flex-end; }
     #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
@@ -1813,7 +1817,7 @@
                       12,400
                     </span>
 
-                    viewers · 🔴 LIVE
+                    viewers · ❤️ <span id="liveLikeCount">0</span> likes · 🔴 LIVE
 
                   </p>
 
@@ -1839,6 +1843,14 @@
                   >
                     🎁
                   </button>
+
+                  <div class="live-reaction-picker" id="liveReactionPicker" aria-label="Send a reaction">
+                    <button type="button" data-live-reaction="❤️" aria-label="Send heart">❤️<small id="reactionCountHeart">0</small></button>
+                    <button type="button" data-live-reaction="😂" aria-label="Send laugh">😂<small id="reactionCountLaugh">0</small></button>
+                    <button type="button" data-live-reaction="🔥" aria-label="Send fire">🔥<small id="reactionCountFire">0</small></button>
+                    <button type="button" data-live-reaction="👏" aria-label="Send applause">👏<small id="reactionCountClap">0</small></button>
+                    <button type="button" data-live-reaction="😍" aria-label="Send love">😍<small id="reactionCountLove">0</small></button>
+                  </div>
 
                 </div>
 
@@ -3115,47 +3127,26 @@
      */
 
     const liveStage = document.querySelector("#live .video-stage");
-    if (liveStage && !liveStage.dataset.heartGestureBound) {
-      liveStage.dataset.heartGestureBound = "true";
-      let lastTapAt = 0;
-      let lastTapX = 0;
-      let lastTapY = 0;
-      let lastTouchAt = 0;
-
-      function showLiveHeart(x, y) {
-        const heart = document.createElement("span");
-        heart.className = "floating-live-heart";
-        heart.textContent = "❤️";
-        heart.style.setProperty("--heart-x", x + "px");
-        heart.style.setProperty("--heart-y", y + "px");
-        heart.style.setProperty("--heart-drift", (Math.random() * 70 - 35) + "px");
-        liveStage.appendChild(heart);
-        heart.addEventListener("animationend", () => heart.remove(), { once: true });
-      }
-
-      liveStage.addEventListener("touchend", event => {
-        if (event.target.closest("button,.chat-panel")) return;
-        const touch = event.changedTouches[0];
-        const now = Date.now();
-        const x = touch.clientX;
-        const y = touch.clientY;
-        if (now - lastTapAt < 330 && Math.hypot(x - lastTapX, y - lastTapY) < 55) {
-          event.preventDefault();
-          showLiveHeart(x, y);
-          lastTapAt = 0;
-        } else {
-          lastTapAt = now;
-          lastTapX = x;
-          lastTapY = y;
+    if (liveStage && !liveStage.dataset.reactionGestureBound) {
+      liveStage.dataset.reactionGestureBound = "true";
+      let pointerStart = null;
+      liveStage.addEventListener("pointerdown", event => {
+        if (event.target.closest("button,.chat-panel,input,textarea,.live-reaction-picker")) {
+          pointerStart = null;
+          return;
         }
-        lastTouchAt = now;
-      }, { passive: false });
-
-      liveStage.addEventListener("dblclick", event => {
-        if (Date.now() - lastTouchAt < 500 || event.target.closest("button,.chat-panel")) return;
+        pointerStart = { x:event.clientX, y:event.clientY, time:Date.now(), id:event.pointerId };
+      }, { passive:true });
+      liveStage.addEventListener("pointerup", event => {
+        if (!pointerStart || pointerStart.id !== event.pointerId) return;
+        const start = pointerStart;
+        pointerStart = null;
+        if (event.target.closest("button,.chat-panel,input,textarea,.live-reaction-picker")) return;
+        if (Date.now() - start.time > 650 || Math.hypot(event.clientX - start.x,event.clientY - start.y) > 20) return;
         const rect = liveStage.getBoundingClientRect();
-        showLiveHeart(event.clientX - rect.left, event.clientY - rect.top);
-      });
+        if (window.JULiveReact) window.JULiveReact("❤️",event.clientX - rect.left,event.clientY - rect.top);
+      }, { passive:true });
+      liveStage.addEventListener("pointercancel", () => { pointerStart = null; }, { passive:true });
     }
 
     const shareButton =
