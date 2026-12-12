@@ -296,19 +296,16 @@ async function uploadAttachment(file) {
       xhr.send(file);
     });
     progress.textContent = "Sending attachment…";
-    const {error:messageError} = await inboxClient.schema("ju_live").from("direct_messages").insert({
+    const {data:sentMessage,error:messageError} = await inboxClient.schema("ju_live").from("direct_messages").insert({
       conversation_id:currentConversation.id,sender_id:me.id,body:null,
       attachment_path:path,attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size
-    });
+    }).select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at").single();
     if (messageError) {
       await inboxClient.storage.from("ju-live-message-files").remove([path]);
       throw messageError;
     }
     setStatus("");
-    await renderMessage({
-      id:"local-" + path,sender_id:me.id,body:null,attachment_path:path,
-      attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size,created_at:new Date().toISOString()
-    });
+    await renderMessage(sentMessage);
     await loadConversations();
   } catch (error) {
     setStatus(error.message || "Attachment could not be sent.",true);
