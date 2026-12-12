@@ -15,6 +15,12 @@
   let chatChannel = null;
   let chatStreamId = null;
   let chatProfileCache = new Map();
+  let reactionChannel = null;
+  let reactionStreamId = null;
+  let reactionCounts = new Map();
+  let pendingReactions = new Map();
+  let reactionFlushTimer = null;
+  let reactionFlushInFlight = false;
 
   const $ = (id) => document.getElementById(id);
   const client = () => window.JULiveAuth && window.JULiveAuth.getClient();
@@ -354,6 +360,7 @@
     const supabase = client();
     if (!supabase || !streamId) return;
     chatStreamId = streamId;
+    openLiveReactions(streamId);
     const chat = $("chatMessages");
     if (chat) chat.innerHTML = '<div class="chat-empty">Loading comments…</div>';
     const { data: rows, error } = await supabase.schema("ju_live").from("chat_messages")
@@ -382,6 +389,7 @@
   }
 
   function closeLiveChat() {
+    closeLiveReactions();
     const supabase = client();
     if (chatChannel && supabase) supabase.removeChannel(chatChannel);
     chatChannel = null;
@@ -405,6 +413,118 @@
     if (error) notify(error.message || "Your comment could not be sent.");
     else { input.value = ""; input.focus(); }
     if (button) button.disabled = false;
+  }
+
+  const reactionCountIds = {
+    "❤️": "reactionCountHeart",
+    "😂": "reactionCountLaugh",
+    "🔥": "reactionCountFire",
+    "👏": "reactionCountClap",
+    "😍": "reactionCountLove"
+  };
+
+  function compactCount(value) {
+    return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Number(value || 0));
+  }
+
+  function renderReactionCount(row) {
+    if (!row || !row.emoji) return;
+    const count = Number(row.reaction_count || 0);
+    reactionCounts.set(row.emoji, count);
+    const target = $(reactionCountIds[row.emoji]);
+    if (target) target.textContent = compactCount(count);
+    if (row.emoji === "❤️") {
+      const likes = $("liveLikeCount");
+      if (likes) likes.textContent = compactCount(count);
+    }
+  }
+
+  function showFloatingReaction(emoji, x, y) {
+    const stage = document.querySelector("#live .video-stage");
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const reaction = document.createElement("span");
+    reaction.className = "floating-live-reaction";
+    reaction.textContent = emoji;
+    reaction.style.setProperty("--reaction-x", (Number.isFinite(x) ? x : rect.width - 58) + "px");
+    reaction.style.setProperty("--reaction-y", (Number.isFinite(y) ? y : rect.height - 150) + "px");
+    reaction.style.setProperty("--reaction-drift", (Math.random() * 16 - 8).toFixed(1) + "px");
+    reaction.style.setProperty("--reaction-size", (21 + Math.random() * 5) + "px");
+    stage.appendChild(reaction);
+    reaction.addEventListener("animationend", () => reaction.remove(), { once: true });
+  }
+
+  function scheduleReactionFlush() {
+    if (reactionFlushTimer) clearTimeout(reactionFlushTimer);
+    reactionFlushTimer = setTimeout(flushReactionQueue, 280);
+  }
+
+  async function flushReactionQueue() {
+    reactionFlushTimer = null;
+    if (reactionFlushInFlight || !currentStreamId || !pendingReactions.size) return;
+    reactionFlushInFlight = true;
+    const streamId = currentStreamId;
+    const batch = [...pendingReactions.entries()];
+    pendingReactions.clear();
+    try {
+      for (const [emoji, total] of batch) {
+        let remaining = total;
+        while (remaining > 0) {
+          const amount = Math.min(20, remaining);
+          const data = await request("react", { streamId, emoji, amount });
+          if (data?.reaction) renderReactionCount(data.reaction);
+          remaining -= amount;
+        }
+      }
+    } catch (error) {
+      notify(error.message || "A reaction could not be counted.");
+    } finally {
+      reactionFlushInFlight = false;
+      if (pendingReactions.size) scheduleReactionFlush();
+    }
+  }
+
+  function queueReaction(emoji, x, y) {
+    if (!reactionCountIds[emoji] || !currentStreamId) return;
+    showFloatingReaction(emoji, x, y);
+    pendingReactions.set(emoji, (pendingReactions.get(emoji) || 0) + 1);
+    const optimistic = (reactionCounts.get(emoji) || 0) + 1;
+    renderReactionCount({ emoji, reaction_count: optimistic });
+    scheduleReactionFlush();
+  }
+
+  async function openLiveReactions(streamId) {
+    closeLiveReactions();
+    const supabase = client();
+    if (!supabase || !streamId) return;
+    reactionStreamId = streamId;
+    reactionCounts = new Map();
+    ["❤️", "😂", "🔥", "👏", "😍"].forEach(emoji => renderReactionCount({ emoji, reaction_count: 0 }));
+    const { data, error } = await supabase.schema("ju_live").from("stream_reaction_totals")
+      .select("stream_id,emoji,reaction_count").eq("stream_id", streamId);
+    if (error) {
+      console.error("JU-LIVE reaction totals:", error.message);
+    } else {
+      (data || []).forEach(renderReactionCount);
+    }
+    reactionChannel = supabase.channel("ju-live-reactions-" + streamId)
+      .on("postgres_changes", {
+        event: "*", schema: "ju_live", table: "stream_reaction_totals",
+        filter: "stream_id=eq." + streamId
+      }, payload => {
+        if (reactionStreamId === streamId) renderReactionCount(payload.new);
+      })
+      .subscribe();
+  }
+
+  function closeLiveReactions() {
+    const supabase = client();
+    if (reactionChannel && supabase) supabase.removeChannel(reactionChannel);
+    reactionChannel = null;
+    reactionStreamId = null;
+    pendingReactions.clear();
+    if (reactionFlushTimer) clearTimeout(reactionFlushTimer);
+    reactionFlushTimer = null;
   }
 
   function setMediaButton(buttonId, enabled) {
@@ -511,7 +631,14 @@
     $("studioFlipCameraButton")?.addEventListener("click", flipCamera);
     $("liveFlipCameraButton")?.addEventListener("click", flipCamera);
     $("toggleMicButton")?.addEventListener("click", () => toggleMicrophone().catch(e => notify(e.message)));
-    $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
+    $("liveReactionPicker")?.querySelectorAll("[data-live-reaction]").forEach(button => {
+      button.addEventListener("click", () => {
+        const emoji = button.getAttribute("data-live-reaction");
+        queueReaction(emoji);
+      });
+    });
+    window.JULiveReact = queueReaction;
+        $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
     loadLiveStreams();
   });
   window.JULiveChat = { send: sendLiveComment };
