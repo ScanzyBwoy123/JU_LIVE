@@ -10,6 +10,9 @@
   let currentFeedIndex = -1;
   let touchStartY = 0;
   let feedSwitching = false;
+  let chatChannel = null;
+  let chatStreamId = null;
+  let chatProfileCache = new Map();
 
   const $ = (id) => document.getElementById(id);
   const client = () => window.JULiveAuth && window.JULiveAuth.getClient();
@@ -161,6 +164,7 @@
       $("liveStatusBadge").textContent = "LIVE";
       closeStudio();
       window.switchPage("live");
+      await openLiveChat(currentStreamId);
       notify("Your broadcast is now live.");
       await loadLiveStreams();
     } catch (error) {
@@ -185,6 +189,7 @@
     try {
       await request("end", { streamId: currentStreamId });
       if (room) room.disconnect();
+      closeLiveChat();
       room = null;
       currentStreamId = null;
       isHost = false;
@@ -204,6 +209,7 @@
   async function joinBroadcast(stream) {
     try {
       if (room) { room.disconnect(); room = null; }
+      closeLiveChat();
       currentStreamId = stream.id;
       currentFeedIndex = liveStreams.findIndex(item => item.id === stream.id);
       isHost = false;
@@ -228,6 +234,7 @@
         });
       });
       window.switchPage("live");
+      await openLiveChat(stream.id);
       if (!room.remoteParticipants.size) notify("Connected. Waiting for the creator's video…");
     } catch (error) {
       notify(error.message || "Could not join this broadcast.");
@@ -262,6 +269,102 @@
     } catch (error) {
       grid.innerHTML = '<div class="live-empty">Sign in to discover and join live broadcasts.</div>';
     }
+  }
+
+
+  function renderChatMessage(row, displayName) {
+    const chat = $("chatMessages");
+    if (!chat) return;
+    chat.querySelector(".chat-empty")?.remove();
+    if (chat.querySelector('[data-message-id="' + row.id + '"]')) return;
+    const item = document.createElement("div");
+    item.className = "message";
+    item.dataset.messageId = row.id;
+    const username = document.createElement("b");
+    username.textContent = (displayName || "Viewer") + ":";
+    item.appendChild(username);
+    item.appendChild(document.createTextNode(" " + row.message));
+    chat.appendChild(item);
+    while (chat.children.length > 45) chat.firstElementChild.remove();
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function loadChatProfileNames(userIds) {
+    const ids = [...new Set(userIds)].filter(id => id && !chatProfileCache.has(id));
+    if (!ids.length) return;
+    const { data, error } = await client().schema("ju_live").from("profiles")
+      .select("user_id,display_name,username").in("user_id", ids);
+    if (error) {
+      ids.forEach(id => chatProfileCache.set(id, "Viewer"));
+      return;
+    }
+    (data || []).forEach(profile => {
+      chatProfileCache.set(profile.user_id, profile.display_name || profile.username || "Viewer");
+    });
+    ids.forEach(id => { if (!chatProfileCache.has(id)) chatProfileCache.set(id, "Viewer"); });
+  }
+
+  async function showChatMessage(row) {
+    await loadChatProfileNames([row.user_id]);
+    if (chatStreamId) renderChatMessage(row, chatProfileCache.get(row.user_id));
+  }
+
+  async function openLiveChat(streamId) {
+    closeLiveChat();
+    const supabase = client();
+    if (!supabase || !streamId) return;
+    chatStreamId = streamId;
+    const chat = $("chatMessages");
+    if (chat) chat.innerHTML = '<div class="chat-empty">Loading comments…</div>';
+    const { data: rows, error } = await supabase.schema("ju_live").from("chat_messages")
+      .select("id,stream_id,user_id,message,created_at")
+      .eq("stream_id", streamId).order("created_at", { ascending: true }).limit(40);
+    if (error) {
+      if (chat) chat.innerHTML = '<div class="chat-empty">Live chat is temporarily unavailable.</div>';
+      console.error("JU-LIVE chat history:", error.message);
+      return;
+    }
+    await loadChatProfileNames((rows || []).map(row => row.user_id));
+    if (chat) chat.replaceChildren();
+    (rows || []).forEach(row => renderChatMessage(row, chatProfileCache.get(row.user_id)));
+    if (chat && !chat.children.length) chat.innerHTML = '<div class="chat-empty">Be the first to comment.</div>';
+    if (chat) chat.scrollTop = chat.scrollHeight;
+    chatChannel = supabase.channel("ju-live-chat-" + streamId)
+      .on("postgres_changes", {
+        event: "INSERT", schema: "ju_live", table: "chat_messages",
+        filter: "stream_id=eq." + streamId
+      }, payload => {
+        if (chatStreamId === streamId) showChatMessage(payload.new);
+      })
+      .subscribe(status => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") notify("Live chat connection interrupted. Reopen the stream to reconnect.");
+      });
+  }
+
+  function closeLiveChat() {
+    const supabase = client();
+    if (chatChannel && supabase) supabase.removeChannel(chatChannel);
+    chatChannel = null;
+    chatStreamId = null;
+  }
+
+  async function sendLiveComment() {
+    const input = $("chatInput");
+    const button = $("sendMessageButton");
+    const message = input?.value.trim();
+    if (!message) return;
+    if (!chatStreamId || !currentStreamId || chatStreamId !== currentStreamId) return notify("Join a live stream before commenting.");
+    const supabase = client();
+    const { data: authData, error: userError } = await supabase.auth.getUser();
+    const user = authData?.user;
+    if (userError || !user) return notify("Sign in to send a comment.");
+    if (message.length > 500) return notify("Comments can contain up to 500 characters.");
+    if (button) button.disabled = true;
+    const { error } = await supabase.schema("ju_live").from("chat_messages")
+      .insert({ stream_id: chatStreamId, user_id: user.id, message });
+    if (error) notify(error.message || "Your comment could not be sent.");
+    else { input.value = ""; input.focus(); }
+    if (button) button.disabled = false;
   }
 
   function setMediaButton(buttonId, enabled) {
@@ -337,10 +440,15 @@
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("goLiveButton")?.addEventListener("click", startBroadcast);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
-    $("closeLiveViewerButton")?.addEventListener("click", () => window.switchPage("discover"));
+    $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
+    $("sendMessageButton")?.addEventListener("click", sendLiveComment);
+    $("chatInput")?.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendLiveComment(); }
+    });
     $("toggleCameraButton")?.addEventListener("click", () => toggleCamera().catch(e => notify(e.message)));
     $("toggleMicButton")?.addEventListener("click", () => toggleMicrophone().catch(e => notify(e.message)));
     $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
     loadLiveStreams();
   });
+  window.JULiveChat = { send: sendLiveComment };
 })();
