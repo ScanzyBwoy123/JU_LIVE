@@ -1257,7 +1257,36 @@
       #live #giftButton { left:12px; bottom:calc(36vh + env(safe-area-inset-bottom)); }
     }
 
-  </style>
+  
+    .top-actions { position: relative; }
+    .notification-wrap { position: relative; }
+    .notification-trigger { position: relative; display:grid; place-items:center; cursor:pointer; }
+    .notification-count {
+      position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px;
+      border-radius:20px; display:grid; place-items:center; background:var(--pink); color:#fff;
+      border:2px solid var(--bg); font-size:10px; line-height:1; font-weight:800;
+    }
+    .notification-panel {
+      position:absolute; z-index:120; top:calc(100% + 12px); right:0; width:min(360px, calc(100vw - 28px));
+      max-height:min(480px, calc(100vh - 100px)); overflow:hidden; border:1px solid var(--border);
+      border-radius:16px; background:#15151f; box-shadow:0 18px 55px rgba(0,0,0,.45);
+    }
+    .notification-panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px; border-bottom:1px solid var(--border); }
+    .notification-panel-head strong { font-size:15px; }
+    .notification-panel-head button { border:0; background:transparent; color:var(--pink); font-size:12px; font-weight:700; cursor:pointer; }
+    .notification-list { max-height:400px; overflow-y:auto; }
+    .notification-empty { padding:26px 18px; color:var(--muted); text-align:center; font-size:13px; }
+    .notification-item { display:flex; align-items:flex-start; gap:11px; width:100%; padding:14px 16px; border:0; border-bottom:1px solid rgba(255,255,255,.06); background:transparent; color:#fff; text-align:left; cursor:pointer; }
+    .notification-item:hover { background:rgba(255,255,255,.045); }
+    .notification-item.unread { background:rgba(255,45,120,.07); }
+    .notification-avatar { flex:0 0 38px; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; overflow:hidden; background:linear-gradient(135deg,var(--pink),var(--purple)); font-weight:800; background-size:cover; background-position:center; }
+    .notification-copy { min-width:0; flex:1; }
+    .notification-copy strong { display:block; font-size:13px; line-height:1.4; }
+    .notification-copy span { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
+    .notification-dot { flex:0 0 7px; width:7px; height:7px; margin-top:6px; border-radius:50%; background:var(--pink); }
+    @media(max-width:600px) { .notification-panel { position:fixed; top:68px; right:12px; width:calc(100vw - 24px); } }
+
+</style>
 </head>
 
 <body>
@@ -1384,16 +1413,24 @@
 
         <div class="top-actions">
 
-          <button
-            class="icon-btn"
-            id="notificationButton"
-            aria-label="Notifications"
-          >
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-              <path d="M10 21h4"/>
-            </svg>
-          </button>
+          <div class="notification-wrap">
+            <button class="icon-btn notification-trigger" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                <path d="M10 21h4"/>
+              </svg>
+              <span class="notification-count" id="notificationCount" hidden>0</span>
+            </button>
+            <section class="notification-panel" id="notificationPanel" aria-label="Notifications" hidden>
+              <div class="notification-panel-head">
+                <strong>Notifications</strong>
+                <button type="button" id="markAllNotificationsRead">Mark all read</button>
+              </div>
+              <div class="notification-list" id="notificationList">
+                <p class="notification-empty">Your notifications will appear here.</p>
+              </div>
+            </section>
+          </div>
 
 
           <button
@@ -2938,18 +2975,9 @@
 
 
     if (notificationButton) {
-
-      notificationButton.addEventListener(
-        "click",
-        function() {
-
-          showToast(
-            "Notifications are coming soon 🔔"
-          );
-
-        }
-      );
-
+      notificationButton.addEventListener("click", function() {
+        if (window.JULiveNotifications) window.JULiveNotifications.toggle();
+      });
     }
 
 
@@ -3137,6 +3165,7 @@
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script src="js/livekit.js?v=21"></script>
+  <script src="js/notifications.js?v=1"></script>
 
 </body>
 </html>
