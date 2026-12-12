@@ -80,7 +80,6 @@
       showStudio();
       $("studioPreviewWrap").hidden = false;
       $("studioFlipCameraButton").hidden = false;
-      $("studioStatus").textContent = "Requesting camera and microphone access…";
       await enableStudioMedia();
     } catch (error) {
       $("studioStatus").textContent = error.message || "Camera setup failed.";
@@ -101,41 +100,39 @@
     video.playsInline = true;
     $("studioStatus").textContent = "Opening your camera…";
     try {
-      localTracks = await LivekitClient.createLocalTracks({
-        video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: true
+      const videoTrack = await LivekitClient.createLocalVideoTrack({
+        facingMode: { ideal: cameraFacingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
       });
-    } catch (firstError) {
+      localTracks = [videoTrack];
       try {
-        localTracks = await LivekitClient.createLocalTracks({ video: true, audio: true });
-      } catch (secondError) {
-        const error = secondError || firstError;
-        $("studioStatus").textContent = error.name === "NotAllowedError"
-          ? "Camera permission was blocked. Open Android Settings, allow Camera and Microphone for Chrome, then reload JU-LIVE."
-          : error.name === "NotFoundError"
-            ? "No camera or microphone was found on this device."
-            : error.name === "NotReadableError"
-              ? "The camera is busy in another app. Close that app and try again."
-              : error.message || "The camera could not be opened. Check browser permissions and try again.";
-        throw error;
+        const audioTrack = await LivekitClient.createLocalAudioTrack();
+        localTracks.push(audioTrack);
+      } catch (audioError) {
+        $("studioStatus").textContent = "Camera ready. Microphone permission was not granted, so your live will start without sound.";
       }
-    }
-    const cameraTrack = localTracks.find(track => track.kind === "video");
-    if (!cameraTrack || cameraTrack.mediaStreamTrack.readyState !== "live") {
+      if (videoTrack.mediaStreamTrack.readyState !== "live") {
+        throw new Error("The camera did not start. Check camera permission in Android Settings.");
+      }
+      localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
+      video.srcObject = localPreview;
+      await video.play();
+      if (localTracks.some(track => track.kind === "audio")) {
+        $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
+      }
+    } catch (error) {
       stopPreview();
-      throw new Error("The camera did not start. Check Android camera permission and try again.");
+      $("studioStatus").textContent = error.name === "NotAllowedError"
+        ? "Camera permission was blocked. In Android Settings, allow Camera for Chrome, then reload JU-LIVE."
+        : error.name === "NotFoundError"
+          ? "No camera was found on this device."
+          : error.name === "NotReadableError"
+            ? "The camera is busy in another app. Close that app and try again."
+            : error.message || "The camera could not be opened. Check browser permissions and try again.";
+      throw error;
     }
-    localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
-    video.srcObject = localPreview;
-    try {
-      await video.play();
-    } catch (_) {
-      video.muted = true;
-      await video.play();
-    }
-    $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
   }
-
   function attachTrack(track, container) {
     if (!track || !container) return;
     const element = track.attach();
@@ -153,7 +150,7 @@
       container.querySelectorAll("video,audio").forEach(el => el.remove());
     }
     const fallback = document.querySelector(".video-stage .stage-content");
-    if (fallback) fallback.style.display = "grid";
+    if (fallback) fallback.style.display = "none";
   }
 
   function bindRoomEvents(activeRoom) {
@@ -303,7 +300,7 @@
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
       const fallback = document.querySelector(".video-stage .stage-content");
-      if (fallback) fallback.style.display = "grid";
+      if (fallback) fallback.style.display = "none";
       room.remoteParticipants.forEach(participant => {
         participant.trackPublications.forEach(pub => {
           if (pub.isSubscribed && pub.track) attachTrack(pub.track, $("liveVideoContainer"));
@@ -710,8 +707,12 @@
     $("studioFlipCameraButton")?.addEventListener("click", flipCamera);
     $("liveFlipCameraButton")?.addEventListener("click", flipCamera);
     $("toggleMicButton")?.addEventListener("click", () => toggleMicrophone().catch(e => notify(e.message)));
+    $("goLiveButton")?.addEventListener("click", event => {
+      event.preventDefault();
+      startBroadcast();
+    });
     window.JULiveReact = queueHeart;
-        $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
+    $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
     loadLiveStreams();
     window.setInterval(monitorLiveStatus, 15000);
   });
