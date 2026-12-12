@@ -250,23 +250,52 @@ function formatBytes(bytes) {
 }
 async function uploadAttachment(file) {
   if (!file || !currentConversation || !me) return;
-  const allowed = file.type.startsWith("image/") ||
-    ["video/mp4","video/webm","video/quicktime","application/pdf","text/plain","application/msword",
-     "application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint",
-     "application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel",
-     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"].includes(file.type);
-  if (!allowed) { setStatus("This file type is not supported.",true); return; }
+  const allowedTypes = [
+    "image/jpeg","image/png","image/gif","image/webp","image/heic","image/heif",
+    "video/mp4","video/webm","video/quicktime","application/pdf","text/plain","application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  ];
+  if (!allowedTypes.includes(file.type)) { setStatus("This file type is not supported. Choose a photo, video or supported document.",true); return; }
   if (file.size > 25*1024*1024) { setStatus("Files must be 25 MB or smaller.",true); return; }
   const progress = $("attachmentProgress");
-  progress.textContent = "Uploading " + file.name + "…";
+  const toggle = $("attachToggle");
+  progress.textContent = "Preparing " + file.name + "…";
   progress.classList.add("show");
-  $("attachToggle").disabled = true;
+  toggle.disabled = true;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100) || "attachment";
   const path = currentConversation.id + "/" + me.id + "/" + Date.now() + "-" + safeName;
   try {
-    const {error:uploadError} = await inboxClient.storage.from("ju-live-message-files")
-      .upload(path,file,{contentType:file.type,upsert:false});
-    if (uploadError) throw uploadError;
+    const {data:sessionData,error:sessionError} = await inboxClient.auth.getSession();
+    if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error("Your session expired. Sign in again.");
+    progress.textContent = "Uploading " + file.name + "… 0%";
+    await new Promise((resolve,reject) => {
+      const xhr = new XMLHttpRequest();
+      const objectPath = path.split("/").map(encodeURIComponent).join("/");
+      xhr.open("POST","https://eskwphjtiogguhvtktmh.supabase.co/storage/v1/object/ju-live-message-files/" + objectPath);
+      xhr.setRequestHeader("apikey","sb_publishable_3Au4wDDzZ8o7DCyax8eF-Q_lxT-kGJs");
+      xhr.setRequestHeader("Authorization","Bearer " + sessionData.session.access_token);
+      xhr.setRequestHeader("Content-Type",file.type);
+      xhr.setRequestHeader("x-upsert","false");
+      xhr.timeout = 120000;
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) progress.textContent = "Uploading " + file.name + "… " + Math.round(event.loaded/event.total*100) + "%";
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else {
+          let detail = "Storage upload failed (" + xhr.status + ").";
+          try { const response = JSON.parse(xhr.responseText); detail = response.message || response.error || detail; } catch (_) {}
+          reject(new Error(detail));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading. Check your connection and try again."));
+      xhr.ontimeout = () => reject(new Error("Upload timed out after 2 minutes. Try a smaller file or a stronger connection."));
+      xhr.onabort = () => reject(new Error("Upload was cancelled."));
+      xhr.send(file);
+    });
+    progress.textContent = "Sending attachment…";
     const {error:messageError} = await inboxClient.schema("ju_live").from("direct_messages").insert({
       conversation_id:currentConversation.id,sender_id:me.id,body:null,
       attachment_path:path,attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size
@@ -276,13 +305,17 @@ async function uploadAttachment(file) {
       throw messageError;
     }
     setStatus("");
+    await renderMessage({
+      id:"local-" + path,sender_id:me.id,body:null,attachment_path:path,
+      attachment_name:file.name,attachment_mime:file.type,attachment_size:file.size,created_at:new Date().toISOString()
+    });
     await loadConversations();
   } catch (error) {
     setStatus(error.message || "Attachment could not be sent.",true);
   } finally {
     progress.classList.remove("show");
     progress.textContent = "";
-    $("attachToggle").disabled = false;
+    toggle.disabled = false;
   }
 }
 async function markConversationRead() {
@@ -355,10 +388,9 @@ $("attachMenu").addEventListener("click",event => {
   if (!action) return;
   $("attachMenu").classList.remove("open");
   $("attachToggle").setAttribute("aria-expanded","false");
-  const picker = action === "photo" ? $("photoPicker") : action === "video" ? $("videoPicker") : $("documentPicker");
-  picker.click();
+  (action === "gallery" ? $("galleryPicker") : $("documentPicker")).click();
 });
-[["photoPicker","image"],["videoPicker","video"],["documentPicker","document"]].forEach(([id]) => {
+[ "galleryPicker","documentPicker" ].forEach(id => {
   $(id).addEventListener("change",async event => {
     const file = event.target.files?.[0];
     event.target.value = "";
