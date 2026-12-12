@@ -1103,6 +1103,9 @@
         color: var(--pink);
       }
 
+      .inbox-nav-link { text-decoration:none; }
+      .mobile-inbox-link { color:var(--muted);font-size:20px;display:grid;place-items:center;width:42px;height:42px; }
+
       .gift-grid {
         grid-template-columns: repeat(5,1fr);
       }
@@ -1210,6 +1213,9 @@
     #live .live-creator-details strong { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
     #live .live-creator-details span { color:#f1f1f5; font-size:11px; font-weight:700; }
     #live .live-creator-details b { color:#ff4c78; }
+    #live .message-live-creator { pointer-events:auto;flex:0 0 30px;width:30px;height:30px;margin-left:2px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;padding:0; }
+    #live .message-live-creator svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    #live .message-live-creator[hidden] { display:none !important; }
     #live .stage-content { background:radial-gradient(circle at center,rgba(20,20,30,.25),rgba(0,0,0,.7)); }
     #live .stage-overlay { left:18px; right:84px; bottom:max(24px,env(safe-area-inset-bottom)); align-items:flex-end; }
     #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
@@ -1344,6 +1350,8 @@
         >
           📺 Watch Live
         </button>
+
+        <a class="nav-btn inbox-nav-link" href="inbox.html">✉️ Private Inbox</a>
 
         <button
           class="nav-btn"
@@ -1557,6 +1565,9 @@
                   <strong id="streamCreator">Creator</strong>
                   <span><b>❤️</b> <span id="liveLikeCount">0</span> likes</span>
                 </div>
+                <button class="message-live-creator" id="messageLiveCreatorButton" type="button" aria-label="Message this creator" title="Message creator" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z"/></svg>
+                </button>
               </div>
               <div class="live-stage-controls">
                 <button id="liveControlsToggle" type="button" aria-label="Open live controls" title="Live controls" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
@@ -2148,6 +2159,8 @@
     >
       🔴
     </button>
+
+    <a class="mobile-inbox-link" href="inbox.html" aria-label="Private inbox" title="Private inbox">✉️</a>
 
     <button
       data-page="premium"
@@ -3165,7 +3178,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=23"></script>
+  <script src="js/livekit.js?v=24"></script>
   <script src="js/notifications.js?v=1"></script>
 
 </body>
