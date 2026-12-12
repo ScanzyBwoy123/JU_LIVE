@@ -492,16 +492,20 @@ async function openConversation(row,person) {
     for (const message of cachedMessages) await renderMessage(message);
     if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
     if (navigator.onLine) {
-      const {data,error} = await inboxClient.schema("ju_live").from("direct_messages")
+      let messageQuery = inboxClient.schema("ju_live").from("direct_messages")
         .select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
         .eq("conversation_id",row.id).order("created_at",{ascending:true}).limit(500);
+      if (cachedMessages.length) {
+        const newestCached = cachedMessages[cachedMessages.length - 1];
+        messageQuery = messageQuery.gte("created_at",newestCached.created_at);
+      }
+      const {data,error} = await messageQuery;
       if (error) {
         if (!cachedMessages.length) throw error;
         setStatus("Showing saved messages. New messages will sync when you're online.");
       } else {
         await cacheMessages(row.id,data || []);
         if (currentConversation?.id !== row.id) return;
-        $("messages").replaceChildren();
         for (const message of (data || [])) await renderMessage(message);
         if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
         await markConversationRead();
