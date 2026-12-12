@@ -14,6 +14,7 @@ let currentPerson = null;
 let messageChannel = null;
 let profilesById = new Map();
 let lastReadByConversation = new Map();
+let attachmentUploadInProgress = false;
 
 function setStatus(message, error = false) {
   statusLine.textContent = message || "";
@@ -281,7 +282,8 @@ function inferAttachmentType(name) {
   return ({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",heic:"image/heic",heif:"image/heif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",pdf:"application/pdf",txt:"text/plain",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})[ext] || "";
 }
 async function uploadAttachment(file) {
-  if (!file || !currentConversation || !me) return;
+  if (!file || !currentConversation || !me || attachmentUploadInProgress) return;
+  attachmentUploadInProgress = true;
   const progress = $("attachmentProgress");
   const toggle = $("attachToggle");
   progress.classList.add("show");
@@ -327,6 +329,7 @@ async function uploadAttachment(file) {
     progress.classList.remove("show");
     progress.textContent = "";
     toggle.disabled = false;
+    attachmentUploadInProgress = false;
   }
 }
 async function markConversationRead() {
