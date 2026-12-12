@@ -187,7 +187,60 @@ async function startConversation(otherId, person) {
     setStatus("");
   } catch (error) { setStatus(error.message || "Could not open this conversation.",true); }
 }
+const messageCacheName = "ju-live-message-cache-v1";
+let messageCacheDbPromise = null;
+function openMessageCache() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("Offline message storage is unavailable."));
+  if (!messageCacheDbPromise) {
+    messageCacheDbPromise = new Promise((resolve,reject) => {
+      const request = indexedDB.open(messageCacheName,1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("conversations")) db.createObjectStore("conversations",{keyPath:"cacheKey"});
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open offline message storage."));
+    });
+  }
+  return messageCacheDbPromise;
+}
+function messageCacheKey(conversationId) {
+  return me.id + ":" + conversationId;
+}
+async function getCachedMessages(conversationId) {
+  const db = await openMessageCache();
+  return new Promise((resolve,reject) => {
+    const request = db.transaction("conversations","readonly").objectStore("conversations").get(messageCacheKey(conversationId));
+    request.onsuccess = () => resolve(request.result?.messages || []);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function cacheMessages(conversationId,messages) {
+  if (!me || !conversationId || !messages?.length) return;
+  try {
+    const db = await openMessageCache();
+    await new Promise((resolve,reject) => {
+      const tx = db.transaction("conversations","readwrite");
+      const store = tx.objectStore("conversations");
+      const key = messageCacheKey(conversationId);
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const existing = request.result?.messages || [];
+        const byId = new Map(existing.map(item => [item.id,item]));
+        messages.forEach(item => byId.set(item.id,item));
+        const merged = [...byId.values()].sort((a,b) => new Date(a.created_at)-new Date(b.created_at)).slice(-500);
+        store.put({cacheKey:key,messages:merged,updatedAt:Date.now()});
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (error) {
+    console.warn("JU-LIVE offline message cache:",error);
+  }
+}
 async function renderMessage(message) {
+  if (message?.conversation_id && message?.id) await cacheMessages(message.conversation_id,[message]);
   const container = $("messages");
   if (container.querySelector('[data-message-id="'+message.id+'"]')) return;
   container.querySelector(".chat-empty")?.remove();
@@ -371,16 +424,32 @@ async function openConversation(row,person) {
     $("chatCallActions").hidden = false;
     $("messageInput").disabled = false;
     $("sendMessage").disabled = false;
-    $("messages").innerHTML = '<div class="chat-empty">Loading messages…</div>';
+    $("messages").innerHTML = '<div class="chat-empty">Loading saved messages…</div>';
     shell.classList.add("chat-open");
-    const {data,error} = await inboxClient.schema("ju_live").from("direct_messages")
-      .select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
-      .eq("conversation_id",row.id).order("created_at",{ascending:true}).limit(100);
-    if (error) throw error;
+    let cachedMessages = [];
+    try { cachedMessages = await getCachedMessages(row.id); } catch (cacheError) { console.warn("Offline cache read failed:",cacheError); }
+    if (currentConversation?.id !== row.id) return;
     $("messages").replaceChildren();
-    for (const message of (data || [])) await renderMessage(message);
+    for (const message of cachedMessages) await renderMessage(message);
     if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
-    await markConversationRead();
+    if (navigator.onLine) {
+      const {data,error} = await inboxClient.schema("ju_live").from("direct_messages")
+        .select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
+        .eq("conversation_id",row.id).order("created_at",{ascending:true}).limit(500);
+      if (error) {
+        if (!cachedMessages.length) throw error;
+        setStatus("Showing saved messages. New messages will sync when you're online.");
+      } else {
+        await cacheMessages(row.id,data || []);
+        if (currentConversation?.id !== row.id) return;
+        $("messages").replaceChildren();
+        for (const message of (data || [])) await renderMessage(message);
+        if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
+        await markConversationRead();
+      }
+    } else if (!cachedMessages.length) {
+      $("messages").innerHTML = '<div class="chat-empty">You are offline. Messages will appear here after this conversation has been loaded online once.</div>';
+    }
     const conversationChannel = inboxClient.channel("ju-live-direct-"+row.id);
     conversationChannel.on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages",filter:"conversation_id=eq."+row.id},async payload => {
       if (currentConversation?.id !== row.id) return;
@@ -415,10 +484,14 @@ $("messageForm").addEventListener("submit",async event => {
   const body = $("messageInput").value.trim();
   if (!body || !currentConversation || body.length > 2000) return;
   $("sendMessage").disabled = true;
-  const {error} = await inboxClient.schema("ju_live").from("direct_messages")
-    .insert({conversation_id:currentConversation.id,sender_id:me.id,body});
+  const conversationId = currentConversation.id;
+  const {data,error} = await inboxClient.schema("ju_live").from("direct_messages")
+    .insert({conversation_id:conversationId,sender_id:me.id,body})
+    .select("id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_mime,attachment_size,created_at").single();
   $("sendMessage").disabled = false;
   if (error) { setStatus(error.message || "Message could not be sent.",true); return; }
+  await renderMessage(data);
+  loadConversations().catch(loadError => setStatus(loadError.message,true));
   $("messageInput").value = "";
   $("messageInput").focus();
   setStatus("");
