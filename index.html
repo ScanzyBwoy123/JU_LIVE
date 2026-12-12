@@ -1178,7 +1178,12 @@
     #live .live-status { top:max(18px,env(safe-area-inset-top)); left:64px; }
     #live .live-stage-controls { top:max(14px,env(safe-area-inset-top)); right:14px; }
     #live .chat-panel { position:absolute; z-index:6; left:14px; bottom:94px; width:min(370px,calc(100vw - 104px)); min-height:0; max-height:34vh; border:0; border-radius:0; background:transparent; overflow:visible; pointer-events:none; }
-    #live .chat-head { padding:0 0 8px; border:0; color:#fff; text-shadow:0 1px 8px #000; }
+    #live .chat-head { padding:0 0 8px; border:0; color:#fff; text-shadow:0 1px 8px #000; align-items:center; }
+    #live .chat-head strong { font-size:11px; letter-spacing:.14em; }
+    #live .chat-head span { color:rgba(255,255,255,.7) !important; font-size:10px !important; }
+    #live .chat-empty { color:rgba(255,255,255,.7); font-size:12px; padding:8px 10px; text-shadow:0 1px 4px #000; }
+    #live .message { animation:liveCommentRise .28s ease-out both; }
+    @keyframes liveCommentRise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
     #live .chat-head span { display:none; }
     #live .chat-messages { max-height:23vh; padding:0; overflow-y:auto; gap:8px; mask-image:linear-gradient(to bottom,transparent 0%,#000 16%); pointer-events:auto; }
     #live .message { width:fit-content; max-width:100%; padding:7px 10px; border-radius:12px; background:rgba(0,0,0,.38); color:#fff; font-size:13px; text-shadow:0 1px 3px #000; backdrop-filter:blur(8px); }
@@ -1996,55 +2001,12 @@
           <aside class="chat-panel">
 
             <div class="chat-head">
-
-              <strong>
-                💬 Live Chat
-              </strong>
-
-              <span
-                style="
-                  color:#a0a0ae;
-                  font-size:12px;
-                "
-              >
-                12.4K online
-              </span>
-
+              <strong>LIVE CHAT</strong>
+              <span id="chatAudience">Join the conversation</span>
             </div>
-
-
-            <div
-              class="chat-messages"
-              id="chatMessages"
-            >
-
-              <div class="message">
-                <b>Kwame:</b>
-                Hello from Ghana 🇬🇭🔥
-              </div>
-
-              <div class="message">
-                <b>Sarah:</b>
-                This stream is amazing ❤️
-              </div>
-
-              <div class="message">
-                <b>Mike:</b>
-                Keep going!
-              </div>
-
-              <div class="message">
-                <b>Lisa:</b>
-                ⭐⭐⭐⭐⭐
-              </div>
-
-              <div class="message">
-                <b>Daniel:</b>
-                Just joined!
-              </div>
-
+            <div class="chat-messages" id="chatMessages" aria-live="polite" aria-relevant="additions">
+              <div class="chat-empty">Comments will appear here.</div>
             </div>
-
 
             <div class="chat-input">
 
@@ -3100,68 +3062,8 @@
      */
 
     function sendMessage() {
-
-      const input =
-        document.getElementById(
-          "chatInput"
-        );
-
-
-      const chat =
-        document.getElementById(
-          "chatMessages"
-        );
-
-
-      if (!input || !chat) {
-        return;
-      }
-
-
-      const message =
-        input.value.trim();
-
-
-      if (!message) {
-        return;
-      }
-
-
-      const item =
-        document.createElement("div");
-
-
-      item.className =
-        "message";
-
-
-      const username =
-        document.createElement("b");
-
-      username.textContent =
-        "Scanzy:";
-
-
-      item.appendChild(username);
-
-
-      item.appendChild(
-        document.createTextNode(
-          " " + message
-        )
-      );
-
-
-      chat.appendChild(item);
-
-
-      chat.scrollTop =
-        chat.scrollHeight;
-
-
-      input.value = "";
+      if (window.JULiveChat) window.JULiveChat.send();
     }
-
 
     const sendMessageButton =
       document.getElementById(
