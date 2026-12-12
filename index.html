@@ -1138,6 +1138,28 @@
     #live .live-controls-menu button:hover { background:rgba(255,255,255,.1); }
     #live .live-controls-menu button.is-off { background:rgba(225,29,72,.2); color:#ff8ba3; }
     #live .live-controls-menu button svg { width:17px; height:17px; flex:0 0 17px; }
+    /* Full-screen camera setup before going live */
+    #liveStudioModal { padding:0; overflow:hidden; background:#000; backdrop-filter:none; }
+    #liveStudioModal .studio-card { position:relative; width:100%; max-width:none; height:100%; max-height:100dvh; min-height:100dvh; margin:0; padding:0; overflow:hidden; border:0; border-radius:0; background:#000; box-shadow:none; }
+    #liveStudioModal .studio-preview-wrap { position:absolute; inset:0; width:100%; height:100%; aspect-ratio:auto; border:0; border-radius:0; background:#000; }
+    #liveStudioModal #studioPreview { display:block; width:100%; height:100%; object-fit:cover; }
+    #liveStudioModal .studio-head { position:absolute; z-index:3; top:max(12px,env(safe-area-inset-top)); left:14px; right:14px; margin:0; padding:10px 12px; border:1px solid rgba(255,255,255,.14); border-radius:14px; background:rgba(0,0,0,.42); backdrop-filter:blur(12px); }
+    #liveStudioModal .studio-head h2 { color:#fff; font-size:17px; }
+    #liveStudioModal .studio-head p { color:#eee !important; }
+    #liveStudioModal .studio-close { flex:0 0 38px; width:38px; height:38px; }
+    #liveStudioModal .studio-flip-button { position:absolute; z-index:4; top:calc(max(12px,env(safe-area-inset-top)) + 70px); right:14px; margin:0; background:rgba(0,0,0,.55); }
+    #liveStudioModal .studio-form { position:absolute; z-index:3; left:0; right:0; bottom:0; gap:10px; margin:0; padding:28px 16px max(18px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,rgba(0,0,0,.88) 22%); }
+    #liveStudioModal .studio-field-label { color:#fff; }
+    #liveStudioModal .studio-form textarea { min-height:76px; max-height:120px; padding:12px 14px; border-radius:12px; }
+    #liveStudioModal .studio-field-hint { color:#eee; }
+    #liveStudioModal .studio-status { color:#fff; }
+    #liveStudioModal .studio-actions { display:flex; }
+    #liveStudioModal .studio-actions button { min-height:44px; }
+    @media(max-width:700px) {
+      #liveStudioModal .studio-head { left:10px; right:10px; }
+      #liveStudioModal .studio-form { padding-left:12px; padding-right:12px; }
+    }
+
     .live-stage-controls svg,.studio-actions svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .live-card-button { width:100%; padding:0; text-align:left; color:inherit; cursor:pointer; }
     .live-cover { background:radial-gradient(circle at 50% 40%,rgba(255,45,120,.55),transparent 35%),linear-gradient(135deg,#21112f,#08080d); }
