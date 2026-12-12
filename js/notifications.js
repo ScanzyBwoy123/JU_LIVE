@@ -139,7 +139,7 @@
         notify("Live streaming is still loading. Try again in a moment.");
         return;
       }
-      window.JULiveJoinStream({ ...stream, host: profiles.get(stream.host_id) || null });
+      await window.JULiveJoinStream({ ...stream, host: profiles.get(stream.host_id) || null });
       $("notificationPanel").hidden = true;
       $("notificationButton")?.setAttribute("aria-expanded", "false");
     } catch (error) {
@@ -189,8 +189,8 @@
       const user = await window.JULiveAuth.getCurrentUser();
       if (!user) return;
       userId = user.id;
-      await loadNotifications();
       subscribe();
+      await loadNotifications();
     } catch (error) {
       console.warn("JU-LIVE notifications:", error);
     }
