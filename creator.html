@@ -8,18 +8,18 @@
 <style>
 :root{color-scheme:dark;--bg:#08080d;--pink:#ff2d78;--purple:#7c3aed;--muted:#aaaaba}
 *{box-sizing:border-box}body{margin:0;padding:22px;background:radial-gradient(circle at 80% 0,#32102c 0,transparent 35%),var(--bg);color:#fff;font-family:Arial,sans-serif}
-header,main{max-width:760px;margin:auto}header{display:flex;justify-content:space-between;margin-bottom:32px}.brand{font-size:25px;font-weight:900;color:#fff;text-decoration:none}.brand span{color:var(--pink)}a{color:#ff80aa;text-decoration:none}.ghost,.follow{border:1px solid #ffffff22;border-radius:12px;padding:11px 15px;color:#fff;background:#ffffff0b;font-weight:700;cursor:pointer}.card{background:linear-gradient(145deg,#191925,#101018);border:1px solid #ffffff18;border-radius:22px;padding:30px;text-align:center}.avatar{width:120px;height:120px;border-radius:50%;margin:5px auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,var(--purple));background-size:cover;background-position:center;font-size:44px;font-weight:800}.handle{color:#ff80aa}.bio{color:#c5c5d0;line-height:1.6;max-width:500px;margin:18px auto}.stats{display:flex;justify-content:center;gap:45px;margin:24px 0}.stats strong{display:block;font-size:25px}.stats span{color:var(--muted);font-size:13px}.follow{background:linear-gradient(135deg,var(--pink),var(--purple));border:0;padding:13px 26px}.follow:disabled{opacity:.6}#status{color:var(--muted)}
+header,main{max-width:760px;margin:auto}header{display:flex;justify-content:space-between;margin-bottom:32px}.brand{font-size:25px;font-weight:900;color:#fff;text-decoration:none}.brand span{color:var(--pink)}a{color:#ff80aa;text-decoration:none}.ghost,.follow{border:1px solid #ffffff22;border-radius:12px;padding:11px 15px;color:#fff;background:#ffffff0b;font-weight:700;cursor:pointer}.card{background:linear-gradient(145deg,#191925,#101018);border:1px solid #ffffff18;border-radius:22px;padding:30px;text-align:center}.avatar{width:120px;height:120px;border-radius:50%;margin:5px auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,var(--purple));background-size:cover;background-position:center;font-size:44px;font-weight:800}.handle{color:#ff80aa}.bio{color:#c5c5d0;line-height:1.6;max-width:500px;margin:18px auto}.stats{display:flex;justify-content:center;gap:45px;margin:24px 0}.stats strong{display:block;font-size:25px}.stats span{color:var(--muted);font-size:13px}.follow{background:linear-gradient(135deg,var(--pink),var(--purple));border:0;padding:13px 26px}.message{border:1px solid #9b55ff66;border-radius:12px;padding:13px 22px;color:#e4cfff;background:#ffffff0b;font-weight:700;margin-left:8px}.follow:disabled{opacity:.6}#status{color:var(--muted)}
 </style>
 </head>
 <body>
-<header><a class="brand" href="index.html">JU<span>•</span>LIVE</a><a href="creators.html">Discover creators</a></header>
+<header><a class="brand" href="index.html">JU<span>•</span>LIVE</a><div style="display:flex;gap:14px"><a href="inbox.html">Inbox</a><a href="creators.html">Discover creators</a></div></header>
 <main><section class="card">
 <div class="avatar" id="creatorAvatar">J</div>
 <h1 id="creatorName">Loading creator…</h1>
 <div class="handle" id="creatorHandle"></div>
 <p class="bio" id="creatorBio"></p>
 <div class="stats"><div><strong id="followers">—</strong><span>Followers</span></div><div><strong id="following">—</strong><span>Following</span></div></div>
-<button class="follow" id="followButton" hidden>Follow</button>
+<button class="follow" id="followButton" hidden>Follow</button><button class="message" id="messageButton" type="button" hidden>Message</button>
 <p id="status" role="status"></p>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
