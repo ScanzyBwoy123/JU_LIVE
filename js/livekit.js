@@ -274,6 +274,7 @@
       currentStreamId = data.streamId;
       isHost = true;
       isPaused = false;
+      $("liveControlsToggle").hidden = false;
       $("toggleCameraButton").hidden = false;
       $("toggleMicButton").hidden = false;
       $("liveFlipCameraButton").hidden = false;
@@ -345,6 +346,8 @@
       $("pauseLiveButton").hidden = true;
       clearMedia();
       button.hidden = true;
+      $("liveControlsToggle").hidden = true;
+      $("liveControlsMenu").hidden = true;
       $("liveStatusBadge").hidden = true;
       notify("Your broadcast has ended.");
       await loadLiveStreams();
@@ -365,6 +368,8 @@
       isHost = false;
       isPaused = false;
       $("pauseLiveButton").hidden = true;
+      $("liveControlsToggle").hidden = true;
+      $("liveControlsMenu").hidden = true;
       hideStreamNotice();
       $("toggleCameraButton").hidden = true;
       $("toggleMicButton").hidden = true;
@@ -672,8 +677,10 @@
 
   async function toggleCamera() {
     if (!room || !isHost) return;
-    const pub = await room.localParticipant.setCameraEnabled(!room.localParticipant.isCameraEnabled);
+    await room.localParticipant.setCameraEnabled(!room.localParticipant.isCameraEnabled);
     setMediaButton("toggleCameraButton", room.localParticipant.isCameraEnabled);
+    const label = $("toggleCameraButton")?.querySelector("span");
+    if (label) label.textContent = room.localParticipant.isCameraEnabled ? "Turn camera off" : "Turn camera on";
   }
 
   async function flipCamera() {
@@ -702,6 +709,8 @@
     if (!room || !isHost) return;
     await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
     setMediaButton("toggleMicButton", room.localParticipant.isMicrophoneEnabled);
+    const label = $("toggleMicButton")?.querySelector("span");
+    if (label) label.textContent = room.localParticipant.isMicrophoneEnabled ? "Mute" : "Unmute";
   }
 
 
