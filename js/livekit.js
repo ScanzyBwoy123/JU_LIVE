@@ -156,6 +156,7 @@
       $("streamTitle").textContent = title;
       $("streamViewers").textContent = "1";
       $("endLiveButton").hidden = false;
+      $("closeLiveViewerButton").hidden = true;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
       closeStudio();
@@ -216,6 +217,7 @@
       $("streamTitle").textContent = stream.title;
       $("streamViewers").textContent = (room.remoteParticipants.size + 1).toLocaleString();
       $("endLiveButton").hidden = true;
+      $("closeLiveViewerButton").hidden = false;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
       const fallback = document.querySelector(".video-stage .stage-content");
@@ -335,6 +337,7 @@
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("goLiveButton")?.addEventListener("click", startBroadcast);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
+    $("closeLiveViewerButton")?.addEventListener("click", () => window.switchPage("discover"));
     $("toggleCameraButton")?.addEventListener("click", () => toggleCamera().catch(e => notify(e.message)));
     $("toggleMicButton")?.addEventListener("click", () => toggleMicrophone().catch(e => notify(e.message)));
     $("refreshLiveButton")?.addEventListener("click", loadLiveStreams);
