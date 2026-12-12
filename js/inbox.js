@@ -200,7 +200,12 @@ async function markConversationRead() {
   const {error} = await inboxClient.schema("ju_live").from("direct_message_reads")
     .upsert({conversation_id:currentConversation.id,user_id:me.id,last_read_at:now},{onConflict:"conversation_id,user_id"});
   if (error) setStatus("Messages loaded, but read status could not update: " + error.message,true);
-  else lastReadByConversation.set(currentConversation.id,now);
+  else {
+    lastReadByConversation.set(currentConversation.id,now);
+    await inboxClient.schema("ju_live").from("notifications").update({is_read:true})
+      .eq("user_id",me.id).eq("conversation_id",currentConversation.id)
+      .eq("notification_type","direct_message").eq("is_read",false);
+  }
 }
 async function openConversation(row,person) {
   try {
