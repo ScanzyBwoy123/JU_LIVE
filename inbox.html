@@ -32,7 +32,23 @@ main{max-width:1180px;margin:28px auto;padding:0 18px}
 .mine .bubble{background:linear-gradient(135deg,#913df0,#d62c84);border-radius:16px 16px 5px 16px}
 .message-time{font-size:10px;color:#9292a4;margin:5px 4px 0}
 .chat-empty{margin:auto;text-align:center;color:var(--muted);font-size:14px;line-height:1.6;max-width:290px}
-.composer{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;background:#11111a}
+.composer{padding:14px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;background:#11111a;position:relative}
+.composer-tools{position:relative;flex:0 0 auto}
+.attach-plus{width:42px;height:42px;border:1px solid #ffffff20;border-radius:50%;background:#242433;color:#fff;font-size:27px;line-height:1;display:grid;place-items:center;padding:0;transition:.18s}
+.attach-plus:hover,.attach-plus[aria-expanded="true"]{background:#353047;border-color:#a34cff;transform:rotate(45deg)}
+.attach-menu{position:absolute;left:0;bottom:52px;width:190px;padding:7px;background:#1a1a27;border:1px solid #ffffff1c;border-radius:14px;box-shadow:0 14px 40px #0009;display:none;z-index:5}
+.attach-menu.open{display:grid;gap:3px}
+.attach-menu button{border:0;background:transparent;color:#f5f5fb;text-align:left;padding:11px 12px;border-radius:9px;font-size:13px;display:flex;align-items:center;gap:10px}
+.attach-menu button:hover{background:#ffffff12}
+.attach-menu button span{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#ffffff10;color:#e9b5ff;font-size:15px}
+.message-attachment{margin-top:7px;max-width:min(100%,360px);overflow:hidden;border-radius:12px;background:#090910;border:1px solid #ffffff18}
+.message-attachment img,.message-attachment video{display:block;width:100%;max-height:300px;object-fit:contain;background:#050509}
+.document-card{display:flex;align-items:center;gap:10px;padding:12px;color:#fff}
+.document-icon{width:38px;height:42px;display:grid;place-items:center;border-radius:8px;background:#793cf033;color:#e6caff;font-weight:900;font-size:12px}
+.document-copy{min-width:0;flex:1}.document-copy strong{display:block;font-size:12px;overflow-wrap:anywhere}.document-copy small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.document-card a{font-size:11px;color:#ff8fba;font-weight:800;white-space:nowrap}
+.attachment-progress{font-size:12px;color:#c8a9ff;padding:0 18px 8px;display:none}
+.attachment-progress.show{display:block}
 .composer input{min-width:0;flex:1;background:#08080e;border:1px solid var(--line);border-radius:13px;padding:13px;color:#fff;outline:none}
 .composer button,.primary{border:0;border-radius:13px;padding:0 19px;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--pink),var(--purple))}
 .composer button:disabled{opacity:.5;cursor:not-allowed}
@@ -53,12 +69,27 @@ main{max-width:1180px;margin:28px auto;padding:0 18px}
 <section class="chat" aria-label="Private conversation">
 <div class="chat-head" id="chatHead"><button class="mobile-back" id="backToInbox" type="button">‹</button><div class="avatar" id="chatAvatar">J</div><div><strong id="chatName">Your messages</strong><small id="chatHandle">Choose a conversation to begin</small></div></div>
 <div class="messages" id="messages"><div class="chat-empty">Your private conversations will appear here. Select someone from your inbox or search for a creator.</div></div>
-<form class="composer" id="messageForm"><input id="messageInput" maxlength="2000" placeholder="Write a private message…" autocomplete="off" disabled><button id="sendMessage" type="submit" disabled>Send</button></form>
+<div class="attachment-progress" id="attachmentProgress" role="status"></div>
+<form class="composer" id="messageForm">
+<div class="composer-tools">
+<button class="attach-plus" id="attachToggle" type="button" aria-label="Add attachment" aria-expanded="false">+</button>
+<div class="attach-menu" id="attachMenu">
+<button type="button" data-pick="photo"><span>▧</span> Photos</button>
+<button type="button" data-pick="video"><span>▶</span> Videos</button>
+<button type="button" data-pick="document"><span>▤</span> Documents</button>
+</div>
+</div>
+<input id="messageInput" maxlength="2000" placeholder="Write a private message…" autocomplete="off" disabled>
+<button id="sendMessage" type="submit" disabled>Send</button>
+</form>
+<input id="photoPicker" type="file" accept="image/*" hidden>
+<input id="videoPicker" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
+<input id="documentPicker" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 </section>
 </section>
 <p class="status" id="inboxStatus" role="status"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/inbox.js?v=1"></script>
+<script src="js/inbox.js?v=2"></script>
 </body>
 </html>
