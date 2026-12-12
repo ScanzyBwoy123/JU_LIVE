@@ -327,6 +327,7 @@
   }
 
   window.JULiveStartBroadcast = startBroadcast;
+  window.JULiveJoinStream = joinBroadcast;
 
   async function endBroadcast() {
     if (!currentStreamId || !isHost) return;
