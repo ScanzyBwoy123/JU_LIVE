@@ -71,6 +71,25 @@ main{max-width:1180px;margin:18px auto;padding:0 18px}
 .status{min-height:20px;color:var(--muted);font-size:12px;margin-top:10px}
 .mobile-back{display:none}
 @media(max-width:760px){header{height:58px;padding:0 15px}main{margin:18px auto;padding:0 10px}.heading{padding:0 6px}.heading h1{font-size:25px}.inbox-shell{height:calc(100dvh - 125px);min-height:0;display:block;position:relative;border-radius:16px}.sidebar{height:100%;border:0}.chat{display:none;height:100%;position:absolute;inset:0}.inbox-shell.chat-open .sidebar{display:none}.inbox-shell.chat-open .chat{display:flex}.mobile-back{display:inline-flex;border:1px solid var(--line);background:#ffffff0a;color:#fff;border-radius:10px;padding:8px 11px;margin-right:2px}.sidebar-head{padding:14px}.conversation-item{padding:12px}.messages{padding:15px}.composer{padding:11px;padding-bottom:max(11px,env(safe-area-inset-bottom));position:relative;z-index:5;flex:0 0 auto}.composer input{min-height:44px}.composer button{padding:0 15px}}
+
+/* Light private chat theme */
+.chat{background:#fff;color:#202124}
+.chat-head{background:#fff;border-bottom:1px solid #e5e7eb;color:#202124}
+.chat-head small{color:#6b7280}
+.chat-call-actions button{background:#f3f4f6;border-color:#e5e7eb;color:#202124}
+.chat-call-actions button:hover{background:#ede9fe;border-color:#a78bfa}
+.messages{background:#fff}
+.chat-empty{color:#6b7280}
+.bubble{background:#f1f3f5;color:#202124}
+.mine .bubble{background:#e8ddff;color:#2d174b}
+.message-time{color:#7b8190}
+.composer{background:#fff;border-top:1px solid #e5e7eb}
+.composer input{background:#fff;border-color:#d1d5db;color:#202124}
+.composer input::placeholder{color:#7b8190}
+.composer .attach-plus{background:#f3f4f6;border-color:#d1d5db;color:#202124}
+.message-attachment{background:#fff;border-color:#e5e7eb}
+.document-card{color:#202124}
+
 </style>
 </head>
 <body>
@@ -116,6 +135,6 @@ main{max-width:1180px;margin:18px auto;padding:0 18px}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-<script src="js/inbox.js?v=12"></script>
+<script src="js/inbox.js?v=13"></script>
 </body>
 </html>
