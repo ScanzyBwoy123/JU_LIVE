@@ -1155,6 +1155,48 @@
     .studio-actions button { display:inline-flex; align-items:center; justify-content:center; gap:9px; }
     @media(max-width:700px) { .studio-card { padding:16px; } .live-stage-controls { top:10px; right:10px; } .live-stage-controls button { min-width:38px; height:38px; } }
 
+  
+    body.live-mode { padding:0 !important; overflow:hidden; }
+    body.live-mode #authBar,
+    body.live-mode .sidebar,
+    body.live-mode .mobile-nav { display:none !important; }
+    body.live-mode main { margin:0 !important; padding:0 !important; width:100%; }
+    #live.active { display:block; position:fixed; inset:0; z-index:1500; width:100%; height:100vh; height:100dvh; overflow:hidden; padding:0; margin:0; background:#050508; }
+    #live .room-layout { display:block; width:100%; height:100%; }
+    #live .room-layout > div:first-child { width:100%; height:100%; }
+    #live .video-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; border:0; border-radius:0; }
+    #liveVideoContainer { position:absolute; inset:0; }
+    #live .live-media { object-fit:cover; }
+    #live .stage-content { background:radial-gradient(circle at center,rgba(20,20,30,.25),rgba(0,0,0,.7)); }
+    #live .stage-overlay { left:18px; right:84px; bottom:max(24px,env(safe-area-inset-bottom)); align-items:flex-end; }
+    #live .stage-title { max-width:min(72vw,620px); text-shadow:0 2px 12px #000; }
+    #live .stage-title h2 { font-size:clamp(17px,3vw,24px); }
+    #live .stage-title p { font-size:12px; }
+    #live .stage-actions { position:absolute; right:-66px; bottom:0; display:flex; flex-direction:column; gap:13px; }
+    #live .round-action { width:48px; height:48px; border-color:rgba(255,255,255,.22); background:rgba(10,10,15,.48); }
+    #live .live-status { top:max(18px,env(safe-area-inset-top)); left:18px; }
+    #live .live-stage-controls { top:max(14px,env(safe-area-inset-top)); right:14px; }
+    #live .chat-panel { position:absolute; z-index:6; left:14px; bottom:94px; width:min(370px,calc(100vw - 104px)); min-height:0; max-height:34vh; border:0; border-radius:0; background:transparent; overflow:visible; pointer-events:none; }
+    #live .chat-head { padding:0 0 8px; border:0; color:#fff; text-shadow:0 1px 8px #000; }
+    #live .chat-head span { display:none; }
+    #live .chat-messages { max-height:23vh; padding:0; overflow-y:auto; gap:8px; mask-image:linear-gradient(to bottom,transparent 0%,#000 16%); pointer-events:auto; }
+    #live .message { width:fit-content; max-width:100%; padding:7px 10px; border-radius:12px; background:rgba(0,0,0,.38); color:#fff; font-size:13px; text-shadow:0 1px 3px #000; backdrop-filter:blur(8px); }
+    #live .message b { color:#ff79ad; }
+    #live .chat-input { margin-top:10px; padding:0; border:0; pointer-events:auto; }
+    #live .chat-input input { background:rgba(10,10,15,.58); border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:12px 15px; backdrop-filter:blur(12px); }
+    #live .send-btn { border-radius:999px; padding:0 16px; }
+    #live .gift-panel { display:none !important; }
+    #live .chat-panel { display:flex; }
+    #live .live-feed-hint { position:absolute; z-index:7; right:16px; bottom:calc(100px + env(safe-area-inset-bottom)); writing-mode:vertical-rl; color:rgba(255,255,255,.68); font-size:10px; letter-spacing:.12em; pointer-events:none; text-shadow:0 1px 8px #000; }
+    @media (max-width:700px) {
+      #live .stage-overlay { left:14px; right:76px; bottom:calc(22px + env(safe-area-inset-bottom)); }
+      #live .stage-title { max-width:100%; }
+      #live .chat-panel { left:12px; bottom:104px; width:calc(100vw - 96px); max-height:32vh; }
+      #live .chat-messages { max-height:20vh; }
+      #live .live-stage-controls { right:10px; }
+      #live .live-stage-controls button { min-width:40px; height:40px; }
+    }
+
   </style>
 </head>
 
@@ -1702,6 +1744,7 @@
       >
 
         <div class="room-layout">
+          <div class="live-feed-hint">SWIPE UP FOR NEXT LIVE</div>
 
           <div>
 
@@ -2497,6 +2540,7 @@
         target.classList.add("active");
       }
 
+      document.body.classList.toggle("live-mode", pageName === "live");
 
       document
         .querySelectorAll("[data-page]")
@@ -2510,10 +2554,9 @@
         });
 
 
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
+      if (pageName !== "live") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
 
