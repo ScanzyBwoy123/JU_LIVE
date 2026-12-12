@@ -151,16 +151,24 @@
   }
 
   async function startBroadcast() {
-    const title = $("studioTitle").value.trim();
-    const description = $("studioDescription").value.trim();
-    if (!title) {
-      $("studioStatus").textContent = "Enter a title before going live.";
-      return;
-    }
     const button = $("goLiveButton");
-    button.disabled = true;
-    button.textContent = "Connecting…";
+    const status = $("studioStatus");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Connecting…";
+    }
     try {
+      const titleField = $("studioTitle");
+      const descriptionField = $("studioDescription");
+      if (!titleField || !descriptionField || !status) {
+        throw new Error("The live studio could not load correctly. Close it and open it again.");
+      }
+      const title = titleField.value.trim();
+      const description = descriptionField.value.trim();
+      if (!title) {
+        status.textContent = "Enter a title before going live.";
+        return;
+      }
       if (!localTracks.length) {
         throw new Error("Enable your camera and microphone before starting your broadcast.");
       }
@@ -451,6 +459,13 @@
       if (event.key === "ArrowUp") moveLiveFeed(-1);
     });
   }
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("#goLiveButton");
+    if (!button) return;
+    event.preventDefault();
+    startBroadcast();
+  }, true);
 
   document.addEventListener("DOMContentLoaded", () => {
     bindLiveFeedNavigation();
