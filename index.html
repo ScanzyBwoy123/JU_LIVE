@@ -1142,8 +1142,11 @@
     .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }\n    .studio-permission { min-height:250px; padding:30px 22px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; border:1px solid var(--border); border-radius:18px; background:radial-gradient(circle at 50% 0,rgba(124,58,237,.18),transparent 55%),#09090f; }\n    .studio-permission[hidden], .studio-preview-wrap[hidden] { display:none !important; }\n    .studio-permission-icon { width:54px; height:54px; display:grid; place-items:center; border-radius:16px; background:rgba(124,58,237,.18); color:#c4a5fd; }\n    .studio-permission-icon svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }\n    .studio-permission h3 { font-size:20px; }\n    .studio-permission p { max-width:430px; color:var(--muted); font-size:13px; line-height:1.6; }\n    .studio-permission small { color:var(--muted); font-size:11px; }
     #studioPreview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
     .studio-form { display:grid; gap:12px; margin-top:16px; }
-    .studio-form input,.studio-form textarea { width:100%; padding:13px 14px; color:#fff; border:1px solid var(--border); border-radius:12px; background:#09090f; outline:none; }
-    .studio-form textarea { resize:vertical; min-height:72px; }
+    .studio-field-label { color:#f8fafc; font-size:15px; font-weight:700; line-height:1.4; }
+    .studio-form textarea { width:100%; min-height:132px; padding:18px; color:#111827; border:1px solid #cbd5e1; border-radius:16px; background:#f8fafc; outline:none; resize:vertical; line-height:1.55; box-shadow:0 3px 12px rgba(0,0,0,.12); }
+    .studio-form textarea::placeholder { color:#64748b; opacity:1; }
+    .studio-form textarea:focus { border-color:#8b5cf6; box-shadow:0 0 0 3px rgba(139,92,246,.22); }
+    .studio-field-hint { margin-top:-5px; color:#b9bac8; font-size:12px; line-height:1.5; }
     .studio-status { min-height:20px; color:var(--muted); font-size:13px; }
     .studio-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
     .studio-actions button { display:inline-flex; align-items:center; justify-content:center; gap:9px; }
@@ -2411,8 +2414,9 @@
       </div>
       <div class="studio-preview-wrap" id="studioPreviewWrap" hidden><video id="studioPreview" autoplay muted playsinline></video></div>
       <div class="studio-form">
-        <input id="studioTitle" maxlength="100" placeholder="Give your live stream a title">
-        <textarea id="studioDescription" maxlength="500" placeholder="Tell viewers what your stream is about"></textarea>
+        <label class="studio-field-label" for="studioTitle">What would you like to share with your audience?</label>
+        <textarea id="studioTitle" maxlength="100" rows="4" placeholder="Tell viewers what this live session is about…"></textarea>
+        <p class="studio-field-hint">Your message will be shown as the title of your live stream.</p>
         <p class="studio-status" id="studioStatus">Enable your camera and microphone when you are ready.</p>
         <div class="studio-actions">
           <button class="secondary-btn" id="cancelStudioButton" type="button">Cancel</button>
@@ -3414,7 +3418,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=9"></script>
+  <script src="js/livekit.js?v=10"></script>
 
 </body>
 </html>
