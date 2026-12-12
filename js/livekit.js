@@ -90,30 +90,50 @@
 
 
   async function enableStudioMedia() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera access is unavailable. Open JU-LIVE in Chrome and allow camera access for this site.");
+    }
+    if (localTracks.length) stopPreview();
+    cameraFacingMode = "user";
+    const video = $("studioPreview");
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    $("studioStatus").textContent = "Opening your camera…";
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error("Camera access requires a supported browser and a secure connection.");
-      }
-      if (localTracks.length) stopPreview();
-      cameraFacingMode = "user";
       localTracks = await LivekitClient.createLocalTracks({
-        video: { facingMode: cameraFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: true
       });
-      localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
-      const video = $("studioPreview");
-      video.srcObject = localPreview;
-      await video.play();
-      $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
-    } catch (error) {
-      $("studioStatus").textContent = error.name === "NotAllowedError"
-        ? "Camera or microphone access was blocked. Allow access for this website in Safari Settings, then try again."
-        : error.name === "NotFoundError"
-          ? "No camera or microphone was found on this device."
-          : error.name === "NotReadableError"
-            ? "Your camera or microphone is being used by another app. Close it and try again."
-            : error.message || "Camera setup could not be completed.";
+    } catch (firstError) {
+      try {
+        localTracks = await LivekitClient.createLocalTracks({ video: true, audio: true });
+      } catch (secondError) {
+        const error = secondError || firstError;
+        $("studioStatus").textContent = error.name === "NotAllowedError"
+          ? "Camera permission was blocked. Open Android Settings, allow Camera and Microphone for Chrome, then reload JU-LIVE."
+          : error.name === "NotFoundError"
+            ? "No camera or microphone was found on this device."
+            : error.name === "NotReadableError"
+              ? "The camera is busy in another app. Close that app and try again."
+              : error.message || "The camera could not be opened. Check browser permissions and try again.";
+        throw error;
+      }
     }
+    const cameraTrack = localTracks.find(track => track.kind === "video");
+    if (!cameraTrack || cameraTrack.mediaStreamTrack.readyState !== "live") {
+      stopPreview();
+      throw new Error("The camera did not start. Check Android camera permission and try again.");
+    }
+    localPreview = new MediaStream(localTracks.map(track => track.mediaStreamTrack));
+    video.srcObject = localPreview;
+    try {
+      await video.play();
+    } catch (_) {
+      video.muted = true;
+      await video.play();
+    }
+    $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
   }
 
   function attachTrack(track, container) {
@@ -302,16 +322,16 @@
     if (!grid) return;
     try {
       const data = await request("list");
-      liveStreams = data.streams || [];
+      liveStreams = (data.streams || []).filter(stream => stream.status === "live");
       grid.replaceChildren();
-      if (!data.streams?.length) {
+      if (!liveStreams.length) {
         const empty = document.createElement("div");
         empty.className = "live-empty";
         empty.textContent = "No creators are live right now. Start a broadcast and be the first.";
         grid.appendChild(empty);
         return;
       }
-      data.streams.forEach(stream => {
+      liveStreams.forEach(stream => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "live-card live-card-button";
@@ -549,6 +569,10 @@
         if (initialTarget) initialTarget.hidden = false;
       };
       if (validAvatar) {
+        imageTarget.onload = () => {
+          imageTarget.hidden = false;
+          if (initialTarget) initialTarget.hidden = true;
+        };
         if (initialTarget) initialTarget.hidden = true;
         imageTarget.hidden = false;
         imageTarget.src = avatarUrl;
