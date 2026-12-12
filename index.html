@@ -1128,6 +1128,16 @@
     .live-stage-controls button { border:1px solid rgba(255,255,255,.16); background:rgba(8,8,13,.76); color:#fff; border-radius:12px; min-width:42px; height:42px; display:grid; place-items:center; backdrop-filter:blur(12px); }
     .live-stage-controls button.is-off { background:#9f1239; }
     .live-stage-controls button.end-live { padding:0 14px; display:flex; gap:8px; background:#e11d48; font-weight:700; }
+    .live-stage-controls [hidden], .live-controls-menu[hidden] { display:none !important; }
+    #live .live-stage-controls { align-items:flex-start; gap:8px; }
+    #live .live-stage-controls > button { width:38px; min-width:38px; height:38px; border-radius:50%; }
+    #live .live-stage-controls .live-power-button { display:grid; place-items:center; background:#e11d48; border-color:rgba(255,255,255,.25); }
+    #live .live-stage-controls .live-power-button svg { width:19px; height:19px; }
+    #live .live-controls-menu { position:absolute; top:48px; right:0; min-width:166px; display:flex; flex-direction:column; gap:4px; padding:7px; border:1px solid rgba(255,255,255,.16); border-radius:14px; background:rgba(12,12,18,.94); box-shadow:0 10px 30px rgba(0,0,0,.38); backdrop-filter:blur(16px); }
+    #live .live-controls-menu button { width:100%; min-width:0; height:39px; display:flex; align-items:center; justify-content:flex-start; gap:11px; padding:0 10px; border:0; border-radius:9px; background:transparent; color:#fff; text-align:left; font-size:13px; }
+    #live .live-controls-menu button:hover { background:rgba(255,255,255,.1); }
+    #live .live-controls-menu button.is-off { background:rgba(225,29,72,.2); color:#ff8ba3; }
+    #live .live-controls-menu button svg { width:17px; height:17px; flex:0 0 17px; }
     .live-stage-controls svg,.studio-actions svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .live-card-button { width:100%; padding:0; text-align:left; color:inherit; cursor:pointer; }
     .live-cover { background:radial-gradient(circle at 50% 40%,rgba(255,45,120,.55),transparent 35%),linear-gradient(135deg,#21112f,#08080d); }
@@ -1486,11 +1496,14 @@
                 </div>
               </div>
               <div class="live-stage-controls">
-                <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
-                <button id="liveFlipCameraButton" type="button" aria-label="Flip camera" title="Flip camera" hidden><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg></button>
-                <button id="toggleMicButton" type="button" aria-label="Toggle microphone" title="Toggle microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
-                <button id="pauseLiveButton" class="end-live" type="button" hidden style="background:#52525b">Pause Live</button>
-                <button id="endLiveButton" class="end-live" type="button" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End Live</button>
+                <button id="liveControlsToggle" type="button" aria-label="Open live controls" title="Live controls" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
+                <button id="endLiveButton" class="live-power-button" type="button" aria-label="End live" title="End live" hidden><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M6.2 5.8a8 8 0 1 0 11.6 0"/></svg></button>
+                <div class="live-controls-menu" id="liveControlsMenu" hidden>
+                  <button id="toggleMicButton" type="button" aria-label="Toggle microphone" title="Toggle microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Mute</span></button>
+                  <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Camera</span></button>
+                  <button id="liveFlipCameraButton" type="button" aria-label="Flip camera" title="Flip camera" hidden><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg><span>Flip camera</span></button>
+                  <button id="pauseLiveButton" type="button" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause live</span></button>
+                </div>
               </div>
 
               <div class="stage-overlay">
