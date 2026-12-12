@@ -1304,20 +1304,29 @@
     .app { min-height:calc(100vh - 58px - env(safe-area-inset-top, 0px)); }
 
     @media (max-width:700px) {
-      main { padding-top:12px; }
+      main { padding-top:88px; }
       .topbar {
-        position:sticky;
+        position:fixed;
         top:calc(58px + env(safe-area-inset-top, 0px));
-        z-index:80;
+        left:0;
+        right:0;
+        width:100%;
+        box-sizing:border-box;
+        z-index:1001;
+        display:flex;
         align-items:center;
         gap:8px;
-        margin:0 0 18px;
-        padding:10px 0 12px;
-        background:var(--bg);
+        margin:0;
+        padding:9px 12px 10px;
+        background:rgba(8,8,13,.98);
+        border-bottom:1px solid var(--border);
+        box-shadow:0 8px 18px rgba(0,0,0,.22);
       }
       .topbar .search {
         min-width:0;
         flex:1 1 auto;
+        width:auto;
+        max-width:none;
         padding:12px 10px;
       }
       .topbar .top-actions {
