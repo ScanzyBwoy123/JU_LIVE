@@ -71,9 +71,9 @@
         return;
       }
       showStudio();
-      $("studioPermission").hidden = false;
-      $("studioPreviewWrap").hidden = true;
-      $("studioStatus").textContent = "Enable your camera and microphone when you are ready.";
+      $("studioPreviewWrap").hidden = false;
+      $("studioStatus").textContent = "Requesting camera and microphone access…";
+      await enableStudioMedia();
     } catch (error) {
       $("studioStatus").textContent = error.message || "Camera setup failed.";
       notify(error.message || "Camera setup failed.");
@@ -82,13 +82,10 @@
 
 
   async function enableStudioMedia() {
-    const button = $("enableStudioMediaButton");
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Camera access requires a supported browser and a secure connection.");
       }
-      button.disabled = true;
-      button.textContent = "Preparing…";
       if (localTracks.length) stopPreview();
       localTracks = await LivekitClient.createLocalTracks({
         video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -98,8 +95,6 @@
       const video = $("studioPreview");
       video.srcObject = localPreview;
       await video.play();
-      $("studioPermission").hidden = true;
-      $("studioPreviewWrap").hidden = false;
       $("studioStatus").textContent = "Camera and microphone are ready. You can now start your broadcast.";
     } catch (error) {
       $("studioStatus").textContent = error.name === "NotAllowedError"
@@ -109,9 +104,6 @@
           : error.name === "NotReadableError"
             ? "Your camera or microphone is being used by another app. Close it and try again."
             : error.message || "Camera setup could not be completed.";
-    } finally {
-      button.disabled = false;
-      button.textContent = "Enable Camera & Microphone";
     }
   }
 
@@ -473,7 +465,6 @@
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("goLiveButton")?.addEventListener("click", startBroadcast);
-    $("enableStudioMediaButton")?.addEventListener("click", enableStudioMedia);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
     $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
