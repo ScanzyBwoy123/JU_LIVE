@@ -103,12 +103,11 @@ async function loadFollowCounts() {
   document.getElementById("followingCount").textContent = following.count || 0;
 }
 
-uploadAvatarButton.addEventListener("click", async () => {
+uploadAvatarButton.addEventListener("click", () => avatarFile.click());
+
+avatarFile.addEventListener("change", async () => {
   const file = avatarFile.files && avatarFile.files[0];
-  if (!file || !signedInUser) {
-    profileNotice("Choose a photo from your device first.", true);
-    return;
-  }
+  if (!file || !signedInUser) return;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     profileNotice("Choose a JPG, PNG or WebP image.", true);
     return;
