@@ -1139,7 +1139,10 @@
     .studio-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
     .studio-head h2 { font-size:22px; }
     .studio-close { width:40px; height:40px; border:1px solid var(--border); border-radius:12px; background:#1b1b27; color:#fff; font-size:20px; }
-    .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }\n    .studio-permission { min-height:250px; padding:30px 22px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; border:1px solid var(--border); border-radius:18px; background:radial-gradient(circle at 50% 0,rgba(124,58,237,.18),transparent 55%),#09090f; }\n    .studio-permission[hidden], .studio-preview-wrap[hidden] { display:none !important; }\n    .studio-permission-icon { width:54px; height:54px; display:grid; place-items:center; border-radius:16px; background:rgba(124,58,237,.18); color:#c4a5fd; }\n    .studio-permission-icon svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }\n    .studio-permission h3 { font-size:20px; }\n    .studio-permission p { max-width:430px; color:var(--muted); font-size:13px; line-height:1.6; }\n    .studio-permission small { color:var(--muted); font-size:11px; }
+    .studio-preview-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:18px; background:#050508; border:1px solid var(--border); }
+    .studio-flip-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; margin-top:10px; padding:11px 15px; border:1px solid rgba(255,255,255,.18); border-radius:12px; background:#252536; color:#fff; font-size:14px; font-weight:700; }
+    .studio-flip-button svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .studio-flip-button[hidden] { display:none; }\n    .studio-permission { min-height:250px; padding:30px 22px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; border:1px solid var(--border); border-radius:18px; background:radial-gradient(circle at 50% 0,rgba(124,58,237,.18),transparent 55%),#09090f; }\n    .studio-permission[hidden], .studio-preview-wrap[hidden] { display:none !important; }\n    .studio-permission-icon { width:54px; height:54px; display:grid; place-items:center; border-radius:16px; background:rgba(124,58,237,.18); color:#c4a5fd; }\n    .studio-permission-icon svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }\n    .studio-permission h3 { font-size:20px; }\n    .studio-permission p { max-width:430px; color:var(--muted); font-size:13px; line-height:1.6; }\n    .studio-permission small { color:var(--muted); font-size:11px; }
     #studioPreview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
     .studio-form { display:grid; gap:12px; margin-top:16px; }
     .studio-field-label { color:#f8fafc; font-size:15px; font-weight:700; line-height:1.4; }
@@ -1764,6 +1767,7 @@
               <span class="live-status" id="liveStatusBadge" hidden>LIVE</span>
               <div class="live-stage-controls">
                 <button id="toggleCameraButton" type="button" aria-label="Toggle camera" title="Toggle camera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+                <button id="liveFlipCameraButton" type="button" aria-label="Flip camera" title="Flip camera"><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg></button>
                 <button id="toggleMicButton" type="button" aria-label="Toggle microphone" title="Toggle microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
                 <button id="endLiveButton" class="end-live" type="button" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End Live</button>
               </div>
@@ -2413,6 +2417,7 @@
         <button class="studio-close" id="closeStudioButton" type="button" aria-label="Close studio">×</button>
       </div>
       <div class="studio-preview-wrap" id="studioPreviewWrap" hidden><video id="studioPreview" autoplay muted playsinline></video></div>
+      <button class="studio-flip-button" id="studioFlipCameraButton" type="button" hidden><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg> Flip camera</button>
       <div class="studio-form">
         <label class="studio-field-label" for="studioTitle">What would you like to share with your audience?</label>
         <textarea id="studioTitle" maxlength="100" rows="4" placeholder="Tell viewers what this live session is about…"></textarea>
@@ -3418,7 +3423,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=10"></script>
+  <script src="js/livekit.js?v=11"></script>
 
 </body>
 </html>
