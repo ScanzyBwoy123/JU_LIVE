@@ -9,7 +9,10 @@ const profileClient = window.supabase.createClient(
 const profileForm = document.getElementById("profileForm");
 const profileMessage = document.getElementById("profileMessage");
 const saveProfileButton = document.getElementById("saveProfile");
+const avatarFile = document.getElementById("avatarFile");
+const uploadAvatarButton = document.getElementById("uploadAvatar");
 let signedInUser = null;
+let currentAvatarUrl = null;
 
 function profileNotice(message, error = false) {
   profileMessage.textContent = message;
@@ -66,15 +69,19 @@ async function loadProfile() {
 function fillProfile(profile) {
   document.getElementById("username").value = profile.username || "";
   document.getElementById("displayName").value = profile.display_name || "";
-  document.getElementById("avatarUrl").value = profile.avatar_url || "";
   document.getElementById("bio").value = profile.bio || "";
+  currentAvatarUrl = profile.avatar_url || null;
   document.getElementById("profileName").textContent = profile.display_name || "JU-LIVE Creator";
   document.getElementById("profileHandle").textContent = "@" + (profile.username || "");
   document.getElementById("profileBio").textContent = profile.bio || "Add a short bio to introduce yourself.";
+  showAvatar(currentAvatarUrl, profile.display_name);
+}
+
+function showAvatar(url, displayName) {
   const avatar = document.getElementById("profileAvatar");
-  avatar.textContent = (profile.display_name || "J").charAt(0).toUpperCase();
-  if (profile.avatar_url) {
-    avatar.style.backgroundImage = "url('" + profile.avatar_url.replace(/['()\\\\]/g, "") + "')";
+  avatar.textContent = (displayName || "J").charAt(0).toUpperCase();
+  if (url) {
+    avatar.style.backgroundImage = "url('" + url.replace(/['()\\\\]/g, "") + "')";
     avatar.classList.add("has-image");
   } else {
     avatar.style.backgroundImage = "";
@@ -96,12 +103,58 @@ async function loadFollowCounts() {
   document.getElementById("followingCount").textContent = following.count || 0;
 }
 
+uploadAvatarButton.addEventListener("click", async () => {
+  const file = avatarFile.files && avatarFile.files[0];
+  if (!file || !signedInUser) {
+    profileNotice("Choose a photo from your device first.", true);
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    profileNotice("Choose a JPG, PNG or WebP image.", true);
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    profileNotice("Photo must be 3 MB or smaller.", true);
+    return;
+  }
+
+  uploadAvatarButton.disabled = true;
+  profileNotice("Uploading your photo…");
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = signedInUser.id + "/" + Date.now() + "." + extension;
+  const { error: uploadError } = await profileClient.storage
+    .from("ju-live-avatars")
+    .upload(path, file, { cacheControl: "3600", upsert: true, contentType: file.type });
+
+  if (uploadError) {
+    uploadAvatarButton.disabled = false;
+    profileNotice("Photo upload failed: " + uploadError.message, true);
+    return;
+  }
+
+  const { data: publicData } = profileClient.storage.from("ju-live-avatars").getPublicUrl(path);
+  const photoUrl = publicData.publicUrl;
+  const { error: updateError } = await profileClient.schema("ju_live").from("profiles")
+    .update({ avatar_url: photoUrl, updated_at: new Date().toISOString() })
+    .eq("user_id", signedInUser.id);
+
+  uploadAvatarButton.disabled = false;
+  if (updateError) {
+    profileNotice("Photo uploaded, but profile could not be updated: " + updateError.message, true);
+    return;
+  }
+
+  currentAvatarUrl = photoUrl;
+  showAvatar(photoUrl, document.getElementById("displayName").value);
+  avatarFile.value = "";
+  profileNotice("Your profile photo has been updated.");
+});
+
 profileForm.addEventListener("submit", async event => {
   event.preventDefault();
   if (!signedInUser) return;
   const username = safeText(document.getElementById("username").value);
   const displayName = safeText(document.getElementById("displayName").value);
-  const avatarUrl = safeText(document.getElementById("avatarUrl").value);
   const bio = safeText(document.getElementById("bio").value);
 
   if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) {
@@ -112,10 +165,6 @@ profileForm.addEventListener("submit", async event => {
     profileNotice("Check your display name and bio length.", true);
     return;
   }
-  if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) {
-    profileNotice("Profile photo URL must start with https://", true);
-    return;
-  }
 
   saveProfileButton.disabled = true;
   profileNotice("Saving profile…");
@@ -123,7 +172,7 @@ profileForm.addEventListener("submit", async event => {
     .update({
       username,
       display_name: displayName,
-      avatar_url: avatarUrl || null,
+      avatar_url: currentAvatarUrl,
       bio,
       updated_at: new Date().toISOString()
     }).eq("user_id", signedInUser.id).select("*").single();
