@@ -22,9 +22,6 @@ create table if not exists ju_live.direct_messages (
   created_at timestamptz not null default now()
 );
 create index if not exists direct_messages_conversation_created_idx on ju_live.direct_messages(conversation_id,created_at desc);
-create unique index if not exists ju_live_direct_message_unread_notification_uidx
-on ju_live.notifications(user_id,conversation_id,notification_type)
-where notification_type='direct_message' and conversation_id is not null and is_read=false;
 
 create table if not exists ju_live.direct_message_reads (
   conversation_id uuid not null references ju_live.direct_conversations(id) on delete cascade,
@@ -37,6 +34,10 @@ alter table ju_live.notifications add column if not exists conversation_id uuid 
 alter table ju_live.notifications drop constraint if exists notifications_notification_type_check;
 alter table ju_live.notifications add constraint notifications_notification_type_check
 check (notification_type = any(array['new_follower'::text,'stream_started'::text,'gift_received'::text,'direct_message'::text]));
+
+create unique index if not exists ju_live_direct_message_unread_notification_uidx
+on ju_live.notifications(user_id,conversation_id,notification_type)
+where notification_type='direct_message' and conversation_id is not null and is_read=false;
 
 alter table ju_live.direct_conversations enable row level security;
 alter table ju_live.direct_messages enable row level security;
