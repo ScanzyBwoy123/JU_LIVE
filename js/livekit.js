@@ -8,6 +8,7 @@
   let localTracks = [];
   let cameraFacingMode = "user";
   let isHost = false;
+  let isPaused = false;
   let liveStreams = [];
   let currentFeedIndex = -1;
   let touchStartY = 0;
@@ -144,6 +145,78 @@
     container.appendChild(element);
   }
 
+
+  function showStreamNotice(message, state) {
+    const stage = document.querySelector("#live .video-stage");
+    if (!stage) return;
+    let notice = $("liveStreamNotice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "liveStreamNotice";
+      notice.style.cssText = "position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:28px;text-align:center;background:rgba(5,5,8,.88);color:#fff;pointer-events:none;";
+      const panel = document.createElement("div");
+      panel.style.cssText = "max-width:340px;padding:28px 24px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(20,20,28,.96);box-shadow:0 18px 60px rgba(0,0,0,.4);";
+      const heading = document.createElement("strong");
+      heading.id = "liveStreamNoticeTitle";
+      heading.style.cssText = "display:block;font-size:22px;margin-bottom:9px;";
+      const detail = document.createElement("span");
+      detail.id = "liveStreamNoticeDetail";
+      detail.style.cssText = "display:block;color:#c7c7d1;font-size:14px;line-height:1.5;";
+      panel.append(heading, detail);
+      notice.appendChild(panel);
+      stage.appendChild(notice);
+    }
+    $("liveStreamNoticeTitle").textContent = message;
+    $("liveStreamNoticeDetail").textContent = state === "paused"
+      ? "The video will return when the streamer resumes."
+      : state === "ended" ? "This broadcast is over. You can return to Discover to watch another live." : "";
+    notice.style.display = "flex";
+    notice.dataset.state = state;
+    const badge = $("liveStatusBadge");
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = state === "paused" ? "PAUSED" : state === "ended" ? "ENDED" : "LIVE";
+      badge.style.background = state === "live" ? "#e11d48" : "#52525b";
+    }
+  }
+
+  function hideStreamNotice() {
+    const notice = $("liveStreamNotice");
+    if (notice) notice.style.display = "none";
+    const badge = $("liveStatusBadge");
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = "LIVE";
+      badge.style.background = "#e11d48";
+    }
+  }
+
+  async function toggleLivePause() {
+    if (!currentStreamId || !isHost) return;
+    const button = $("pauseLiveButton");
+    if (button) button.disabled = true;
+    try {
+      const nextAction = isPaused ? "resume" : "pause";
+      await request(nextAction, { streamId: currentStreamId });
+      isPaused = !isPaused;
+      if (isPaused) {
+        localTracks.forEach(track => { if (typeof track.mute === "function") track.mute(); });
+        showStreamNotice("This live is paused", "paused");
+        if (button) button.textContent = "Resume Live";
+        notify("Your live is paused.");
+      } else {
+        localTracks.forEach(track => { if (typeof track.unmute === "function") track.unmute(); });
+        hideStreamNotice();
+        if (button) button.textContent = "Pause Live";
+        notify("Your live has resumed.");
+      }
+    } catch (error) {
+      notify(error.message || "Could not change live status.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
   function clearMedia() {
     const container = $("liveVideoContainer");
     if (container) {
@@ -200,6 +273,7 @@
       const data = await request("create", { title, description, category: "General" });
       currentStreamId = data.streamId;
       isHost = true;
+      isPaused = false;
       $("toggleCameraButton").hidden = false;
       $("toggleMicButton").hidden = false;
       $("liveFlipCameraButton").hidden = false;
@@ -227,6 +301,8 @@
       $("streamTitle").textContent = title;
       $("streamViewers").textContent = "1";
       $("endLiveButton").hidden = false;
+      $("pauseLiveButton").hidden = false;
+      $("pauseLiveButton").textContent = "Pause Live";
       $("closeLiveViewerButton").hidden = true;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
@@ -265,6 +341,8 @@
       room = null;
       currentStreamId = null;
       isHost = false;
+      isPaused = false;
+      $("pauseLiveButton").hidden = true;
       clearMedia();
       button.hidden = true;
       $("liveStatusBadge").hidden = true;
@@ -285,6 +363,9 @@
       currentStreamId = stream.id;
       currentFeedIndex = liveStreams.findIndex(item => item.id === stream.id);
       isHost = false;
+      isPaused = false;
+      $("pauseLiveButton").hidden = true;
+      hideStreamNotice();
       $("toggleCameraButton").hidden = true;
       $("toggleMicButton").hidden = true;
       $("liveFlipCameraButton").hidden = true;
@@ -299,6 +380,7 @@
       $("closeLiveViewerButton").hidden = false;
       $("liveStatusBadge").hidden = false;
       $("liveStatusBadge").textContent = "LIVE";
+      $("liveStatusBadge").style.background = "#e11d48";
       const fallback = document.querySelector(".video-stage .stage-content");
       if (fallback) fallback.style.display = "none";
       room.remoteParticipants.forEach(participant => {
@@ -667,18 +749,23 @@
     if (currentStreamId && !isHost) {
       try {
         const data = await request("list");
-        const stillLive = (data.streams || []).some(stream => stream.id === currentStreamId && stream.status === "live");
-        if (!stillLive) {
+        const stream = (data.streams || []).find(item => item.id === currentStreamId);
+        if (!stream || stream.status === "ended") {
           if (room) room.disconnect();
           room = null;
           closeLiveChat();
           closeLiveReactions();
-          currentStreamId = null;
           clearMedia();
-          window.switchPage("discover");
-          notify("This live broadcast has ended.");
+          showStreamNotice("This live has ended.", "ended");
+          notify("This live has ended.");
+          currentStreamId = null;
           await loadLiveStreams();
           return;
+        }
+        if (stream.status === "paused") {
+          showStreamNotice("The streamer has paused this live.", "paused");
+        } else {
+          hideStreamNotice();
         }
       } catch (_) {}
     }
@@ -698,6 +785,7 @@
     $("closeStudioButton")?.addEventListener("click", closeStudio);
     $("cancelStudioButton")?.addEventListener("click", closeStudio);
     $("endLiveButton")?.addEventListener("click", endBroadcast);
+    $("pauseLiveButton")?.addEventListener("click", toggleLivePause);
     $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
     $("chatInput")?.addEventListener("keydown", event => {
