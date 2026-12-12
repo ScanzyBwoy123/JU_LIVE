@@ -356,8 +356,11 @@ async function markConversationRead() {
 }
 async function openConversation(row,person) {
   try {
-    if (messageChannel) inboxClient.removeChannel(messageChannel);
-    messageChannel = null;
+    if (messageChannel) {
+      const oldChannel = messageChannel;
+      messageChannel = null;
+      await inboxClient.removeChannel(oldChannel);
+    }
     currentConversation = row;
     currentPerson = person || {display_name:"JU-LIVE user",username:"user"};
     const chatAvatar = avatarNode(currentPerson,"avatar");
@@ -378,13 +381,15 @@ async function openConversation(row,person) {
     for (const message of (data || [])) await renderMessage(message);
     if (!$("messages").children.length) $("messages").innerHTML = '<div class="chat-empty">This is the beginning of your conversation. Send a message.</div>';
     await markConversationRead();
-    messageChannel = inboxClient.channel("ju-live-direct-"+row.id)
-      .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages",filter:"conversation_id=eq."+row.id},async payload => {
-        if (currentConversation?.id !== row.id) return;
-        await renderMessage(payload.new);
-        if (payload.new.sender_id !== me.id) await markConversationRead();
-        loadConversations().catch(error => setStatus(error.message,true));
-      }).subscribe();
+    const conversationChannel = inboxClient.channel("ju-live-direct-"+row.id);
+    conversationChannel.on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"direct_messages",filter:"conversation_id=eq."+row.id},async payload => {
+      if (currentConversation?.id !== row.id) return;
+      await renderMessage(payload.new);
+      if (payload.new.sender_id !== me.id) await markConversationRead();
+      loadConversations().catch(error => setStatus(error.message,true));
+    });
+    messageChannel = conversationChannel;
+    conversationChannel.subscribe();
     await loadConversations();
     $("messageInput").focus();
   } catch (error) {
