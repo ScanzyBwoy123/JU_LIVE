@@ -188,24 +188,40 @@
     ]);
     watch(row);
   }
+  async function syncPendingCalls(){
+    if(!me||!navigator.onLine||activeCall)return;
+    try{
+      await request({action:"sync-missed-calls"});
+      const cutoff=new Date(Date.now()-30000).toISOString();
+      const {data}=await client.schema("ju_live").from("call_sessions").select("*")
+        .eq("callee_id",me.id).eq("status","ringing").gte("created_at",cutoff)
+        .order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(data)await receive(data);
+    }catch(error){console.warn("JU-LIVE pending calls:",error);}
+  }
   async function init(){
     const {data,error}=await client.auth.getSession();
     if(error||!data.session?.user)return;
     me=data.session.user;
     presence=client.channel("ju-live-presence",{config:{presence:{key:me.id}}});
-    await new Promise((resolve,reject)=>{
-      const timeout=setTimeout(()=>reject(new Error("Call presence could not connect. Check your internet connection.")),8000);
-      presence.subscribe(async status=>{
-        if(status==="SUBSCRIBED"){
-          try{await presence.track({user_id:me.id,online:true,last_seen:new Date().toISOString()});clearTimeout(timeout);resolve();}
-          catch(error){clearTimeout(timeout);reject(error);}
-        }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timeout);reject(new Error("Call presence is unavailable right now."));}
+    try {
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error("Call presence could not connect.")),8000);
+        presence.subscribe(async status=>{
+          if(status==="SUBSCRIBED"){
+            try{await presence.track({user_id:me.id,online:true,last_seen:new Date().toISOString()});clearTimeout(timeout);resolve();}
+            catch(error){clearTimeout(timeout);reject(error);}
+          }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timeout);reject(new Error("Call presence is unavailable."));}
+        });
       });
-    });
+    } catch(error) { console.warn("JU-LIVE presence temporarily unavailable:",error); }
     if(!inboxPage){
       callChannel=client.channel("ju-live-app-incoming-"+me.id)
         .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},payload=>receive(payload.new))
         .subscribe();
+      await syncPendingCalls();
+      window.addEventListener("online",syncPendingCalls);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPendingCalls();});
     }
   }
   const ready=init();
