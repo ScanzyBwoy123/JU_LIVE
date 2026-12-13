@@ -1344,6 +1344,21 @@
       }
     }
 
+  
+    .global-call-overlay{position:fixed;inset:0;z-index:20000;background:rgba(5,5,10,.94);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(14px)}
+    .global-call-overlay.show{display:flex}
+    .global-call-panel{width:min(100%,560px);padding:22px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:#151521;box-shadow:0 24px 90px #000c;text-align:center}
+    .global-call-panel h2{font-size:23px;margin:0 0 8px}
+    .global-call-panel p{font-size:14px;color:#a4a4b5;margin:0 0 18px}
+    .global-call-media{position:relative;min-height:190px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#08080e;margin-bottom:16px}
+    .global-call-remote{width:100%;max-height:55vh;object-fit:contain}
+    .global-call-local{position:absolute!important;right:12px;bottom:12px;width:105px!important;height:140px;object-fit:cover;border:2px solid white;border-radius:12px;z-index:2}
+    .global-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    .global-call-actions button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#343447;color:#fff;font-weight:700}
+    .global-call-actions .accept{background:#16a34a}.global-call-actions .decline{background:#713044}.global-call-actions .end{background:#e11d48}
+    .global-call-wait{color:#b7b7c8;font-size:14px}
+    @media(max-width:600px){.global-call-panel{padding:16px}.global-call-media{min-height:160px}}
+
   </style>
 </head>
 
@@ -2267,6 +2282,16 @@
   <!-- =========================
        TOAST
   ========================== -->
+
+
+  <div class="global-call-overlay" id="globalCallOverlay" role="dialog" aria-modal="true" aria-labelledby="globalCallTitle">
+    <section class="global-call-panel">
+      <h2 id="globalCallTitle">Incoming call</h2>
+      <p id="globalCallSubtitle">Someone is calling you</p>
+      <div class="global-call-media" id="globalCallMedia"><div class="global-call-wait">Waiting for your answer…</div></div>
+      <div class="global-call-actions" id="globalCallActions"></div>
+    </section>
+  </div>
 
   <div
     class="toast"
@@ -3238,6 +3263,7 @@
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script src="js/livekit.js?v=24"></script>
   <script src="js/notifications.js?v=3"></script>
+  <script src="js/calls.js?v=1"></script>
 
 </body>
 </html>
