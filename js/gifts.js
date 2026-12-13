@@ -26,7 +26,13 @@
     const { data, error } = await client.functions.invoke("ju-live-token", {
       body: { action, ...payload }
     });
-    if (error || data?.error) throw new Error(data?.error || error.message || "Gift request failed.");
+    if (error || data?.error) {
+      let details = data || {};
+      if (error?.context?.json) {
+        try { details = await error.context.json(); } catch (_) {}
+      }
+      throw new Error(details?.error || data?.error || error?.message || "Gift request failed.");
+    }
     return data;
   }
 
