@@ -400,6 +400,10 @@
 
   function setStream(stream) {
     const nextStreamId = stream?.id || null;
+    const giftButton = $("giftButton");
+    if (giftButton) { giftButton.hidden = false; giftButton.setAttribute("aria-label", "Open live gifts"); giftButton.title = "Send a gift"; }
+    const premiumControls = $("premiumMinuteControls");
+    if (premiumControls) premiumControls.hidden = true;
     if (nextStreamId !== currentStreamId) {
       requiredGiftId = null;
       selectedGiftId = null;
@@ -424,6 +428,8 @@
     if (panel) panel.classList.add("open");
     ensureGiftControls();
     ensurePremiumMinuteControls();
+    const premiumControls = $("premiumMinuteControls");
+    if (premiumControls) premiumControls.hidden = false;
     renderGifts();
     const label = requiredGift?.name
       ? "This is Premium. Send " + requiredGift.name + " to unlock access, ask for an invitation, or pay 99 coins per minute."
