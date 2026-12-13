@@ -435,7 +435,9 @@
     try {
       if (room) { room.disconnect(); room = null; }
       closeLiveChat();
-      currentStreamId = stream.id;\n      currentStreamData = stream;\n      window.JULiveGifts?.setStream(stream);
+      currentStreamId = stream.id;
+      currentStreamData = stream;
+      window.JULiveGifts?.setStream(stream);\n      currentStreamData = stream;\n      window.JULiveGifts?.setStream(stream);
       currentFeedIndex = liveStreams.findIndex(item => item.id === stream.id);
       isHost = false;
       isPaused = false;
