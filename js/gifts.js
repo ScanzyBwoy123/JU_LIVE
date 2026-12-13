@@ -124,12 +124,19 @@
     style.id = "juGiftTrayStyles";
     style.textContent = `
       .gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-      .gift{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:124px;padding:12px 8px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:#151525;color:#fff;cursor:pointer}
+      .gift{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:132px;padding:12px 8px;border:1px solid rgba(255,255,255,.13);border-radius:18px;background:radial-gradient(circle at 50% 15%,rgba(255,255,255,.12),transparent 48%),linear-gradient(155deg,#24213c,#11111d 72%);color:#fff;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+      .gift:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;background:linear-gradient(135deg,transparent 35%,rgba(255,255,255,.18),transparent 65%);transform:translateX(-120%);transition:transform .55s}
+      .gift:hover:before,.gift.selected:before{transform:translateX(120%)}.gift:hover{transform:translateY(-3px)}
+      .gift[data-tier="premium"]{background:radial-gradient(circle at 50% 12%,rgba(56,189,248,.22),transparent 50%),linear-gradient(155deg,#202d48,#11111d 72%)}
+      .gift[data-tier="elite"]{background:radial-gradient(circle at 50% 12%,rgba(250,204,21,.25),transparent 50%),linear-gradient(155deg,#49301c,#17111b 72%);border-color:rgba(250,204,21,.28)}
       .gift.selected{border-color:#a78bfa;box-shadow:0 0 0 2px rgba(167,139,250,.22)}
       .gift.required{border-color:#fbbf24}
-      .gift-art{display:grid;place-items:center;width:56px;height:56px;font-size:42px}
-      .gift-art svg{width:54px;height:54px;filter:drop-shadow(0 5px 9px rgba(0,0,0,.25))}
-      .gift-name{font-weight:700;font-size:13px}.gift-price{font-size:11px;color:#c4b5fd}
+      .gift-art{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:radial-gradient(circle at 35% 22%,rgba(255,255,255,.2),transparent 55%),linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.015));font-size:43px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.3));transition:transform .22s}
+      .gift:hover .gift-art,.gift.selected .gift-art{transform:translateY(-3px) scale(1.08)}
+      .gift-art svg{width:58px;height:58px;filter:drop-shadow(0 5px 9px rgba(0,0,0,.35));overflow:visible}
+      .gift[data-tier="elite"] .gift-art{background:radial-gradient(circle,rgba(250,204,21,.2),rgba(250,204,21,.025) 70%)}
+      .gift-name{font-weight:800;font-size:13px;letter-spacing:.01em}.gift-price{font-size:11px;color:#d5c9ff;font-weight:700}
+      .gift[data-tier="elite"] .gift-price{color:#fcd34d}.gift[data-tier="premium"] .gift-price{color:#7dd3fc}
       .gift-required-tag{font-size:9px;font-weight:800;color:#fbbf24;letter-spacing:.08em}
       .gift-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px;border-radius:14px;background:#171728}
       .gift-quantity{display:flex;align-items:center;gap:12px}.gift-quantity button{width:34px;height:34px;border:0;border-radius:10px;background:#30304a;color:#fff;font-size:20px}
@@ -138,7 +145,9 @@
       .gift-picker{width:min(560px,100%);max-height:85vh;overflow:auto;border:1px solid #34344b;border-radius:22px;background:#10101c;color:#fff;padding:18px;box-shadow:0 25px 80px #0009}
       .gift-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
       .gift-picker-head h3{margin:0;font-size:18px}.gift-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-      .gift-picker-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 5px;border:1px solid #34344b;border-radius:14px;background:#1a1a2b;color:#fff}
+      .gift-picker-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 5px;border:1px solid #34344b;border-radius:17px;background:radial-gradient(circle at 50% 10%,rgba(255,255,255,.1),transparent 55%),#1a1a2b;color:#fff}
+      .gift-picker-card[data-tier="elite"]{border-color:rgba(250,204,21,.32);background:linear-gradient(145deg,#49301c,#1a1724)}
+      .gift-picker-card .gift-art{width:62px;height:62px;border-radius:18px}
       .gift-picker-card.selected{border-color:#a78bfa;background:#292044}
       .gift-picker-card .gift-art{height:58px}.gift-picker-card strong{font-size:12px}.gift-picker-card small{color:#c4b5fd;font-size:10px}
       .gift-picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}.gift-picker-actions button{padding:11px 16px;border:0;border-radius:12px}
