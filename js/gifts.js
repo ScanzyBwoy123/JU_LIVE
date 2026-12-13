@@ -9,6 +9,9 @@
   let channel = null;
   let seenGiftIds = new Set();
   let currentUserId = null;
+  let requiredGiftId = null;
+  let selectedQuantity = 1;
+  let premiumPickerResolve = null;
 
   const artwork = {
     petal: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M31 57c2-15 0-25-7-34" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/><path d="M28 43c-13-2-17-9-15-17 10 0 17 5 15 17Z" fill="#22c55e"/><path d="M35 31c-2-14 4-23 15-26 4 12-1 22-15 26Z" fill="#fb7185"/><path d="M35 31c-10-8-10-17-4-24 9 6 11 14 4 24Z" fill="#fda4af"/></svg>',
@@ -85,22 +88,137 @@
     gifts.forEach(gift => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "gift" + (gift.id === selectedGiftId ? " selected" : "");
+      button.className = "gift" + (gift.id === selectedGiftId ? " selected" : "") + (gift.id === requiredGiftId ? " required" : "");
       button.dataset.giftId = gift.id;
       const icon = document.createElement("span");
-      icon.className = "gift-emoji";
       icon.className = "gift-art";
-      icon.innerHTML = artwork[gift.animation_key] || '<svg viewBox="0 0 64 64"><path d="M8 20h48v36H8z" fill="#8b5cf6"/><path d="M32 20v36M8 32h48" stroke="#fff" stroke-width="4"/></svg>';
+      icon.innerHTML = artwork[gift.animation_key] || '<span class="gift-fallback">'+(gift.symbol || "🎁")+'</span>';
       icon.setAttribute("aria-label", gift.name);
       const name = document.createElement("span");
       name.className = "gift-name";
       name.textContent = gift.name;
       const price = document.createElement("span");
       price.className = "gift-price";
-      price.textContent = Number(gift.coin_cost).toLocaleString() + " 🪙";
+      price.textContent = Number(gift.coin_cost).toLocaleString() + " coins";
       button.append(icon, name, price);
-      button.addEventListener("click", () => sendGift(gift));
+      if (gift.id === requiredGiftId) {
+        const tag = document.createElement("span");
+        tag.className = "gift-required-tag";
+        tag.textContent = "UNLOCK GIFT";
+        button.appendChild(tag);
+      }
+      button.addEventListener("click", () => {
+        selectedGiftId = gift.id;
+        renderGifts();
+        updateGiftSelection();
+      });
       grid.appendChild(button);
+    });
+  }
+
+  function addGiftTrayStyles() {
+    if ($("juGiftTrayStyles")) return;
+    const style = document.createElement("style");
+    style.id = "juGiftTrayStyles";
+    style.textContent = `
+      .gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+      .gift{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:124px;padding:12px 8px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:#151525;color:#fff;cursor:pointer}
+      .gift.selected{border-color:#a78bfa;box-shadow:0 0 0 2px rgba(167,139,250,.22)}
+      .gift.required{border-color:#fbbf24}
+      .gift-art{display:grid;place-items:center;width:56px;height:56px;font-size:42px}
+      .gift-art svg{width:54px;height:54px;filter:drop-shadow(0 5px 9px rgba(0,0,0,.25))}
+      .gift-name{font-weight:700;font-size:13px}.gift-price{font-size:11px;color:#c4b5fd}
+      .gift-required-tag{font-size:9px;font-weight:800;color:#fbbf24;letter-spacing:.08em}
+      .gift-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px;border-radius:14px;background:#171728}
+      .gift-quantity{display:flex;align-items:center;gap:12px}.gift-quantity button{width:34px;height:34px;border:0;border-radius:10px;background:#30304a;color:#fff;font-size:20px}
+      .gift-send-button,.premium-gift-confirm{border:0;border-radius:12px;padding:11px 16px;background:#8b5cf6;color:white;font-weight:800}
+      .gift-picker-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.76)}
+      .gift-picker{width:min(560px,100%);max-height:85vh;overflow:auto;border:1px solid #34344b;border-radius:22px;background:#10101c;color:#fff;padding:18px;box-shadow:0 25px 80px #0009}
+      .gift-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+      .gift-picker-head h3{margin:0;font-size:18px}.gift-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      .gift-picker-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 5px;border:1px solid #34344b;border-radius:14px;background:#1a1a2b;color:#fff}
+      .gift-picker-card.selected{border-color:#a78bfa;background:#292044}
+      .gift-picker-card .gift-art{height:58px}.gift-picker-card strong{font-size:12px}.gift-picker-card small{color:#c4b5fd;font-size:10px}
+      .gift-picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}.gift-picker-actions button{padding:11px 16px;border:0;border-radius:12px}
+      @media(max-width:420px){.gift-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function updateGiftSelection() {
+    const controls = $("giftControls");
+    const gift = gifts.find(item => item.id === selectedGiftId);
+    if (!controls || !gift) return;
+    const total = Number(gift.coin_cost) * selectedQuantity;
+    const totalEl = $("giftTotal");
+    if (totalEl) totalEl.textContent = total.toLocaleString() + " coins";
+    const send = $("sendSelectedGift");
+    if (send) send.textContent = "Send gift";
+  }
+
+  function ensureGiftControls() {
+    const panel = $("giftPanel");
+    if (!panel || $("giftControls")) return;
+    const controls = document.createElement("div");
+    controls.className = "gift-controls";
+    controls.id = "giftControls";
+    controls.innerHTML = '<div class="gift-quantity"><button type="button" id="giftQtyMinus" aria-label="Decrease quantity">−</button><strong id="giftQtyValue">1</strong><button type="button" id="giftQtyPlus" aria-label="Increase quantity">+</button></div><div><small id="giftTotal">0 coins</small><br><button class="gift-send-button" id="sendSelectedGift" type="button">Send gift</button></div>';
+    $("giftStatus")?.before(controls);
+    $("giftQtyMinus").addEventListener("click", () => { selectedQuantity=Math.max(1,selectedQuantity-1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
+    $("giftQtyPlus").addEventListener("click", () => { selectedQuantity=Math.min(20,selectedQuantity+1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
+    $("sendSelectedGift").addEventListener("click", () => {
+      const gift=gifts.find(item=>item.id===selectedGiftId);
+      if(gift)sendGift(gift,selectedQuantity);
+    });
+    updateGiftSelection();
+  }
+
+  function choosePremiumGift(catalog) {
+    addGiftTrayStyles();
+    const available = catalog?.length ? catalog : gifts;
+    if (!available.length) return Promise.resolve(null);
+    return new Promise(resolve => {
+      premiumPickerResolve = resolve;
+      const backdrop=document.createElement("div");
+      backdrop.className="gift-picker-backdrop";
+      backdrop.id="premiumGiftPicker";
+      const modal=document.createElement("div");
+      modal.className="gift-picker";
+      const head=document.createElement("div");
+      head.className="gift-picker-head";
+      const title=document.createElement("h3");
+      title.textContent="Choose Premium unlock gift";
+      const close=document.createElement("button");
+      close.type="button";close.textContent="✕";close.setAttribute("aria-label","Close");
+      close.addEventListener("click",()=>finish(null));
+      head.append(title,close);
+      const grid=document.createElement("div");
+      grid.className="gift-picker-grid";
+      let selected=null;
+      available.forEach(gift=>{
+        const card=document.createElement("button");
+        card.type="button";card.className="gift-picker-card";
+        const art=document.createElement("span");art.className="gift-art";
+        art.innerHTML=artwork[gift.animation_key]||'<span>'+(gift.symbol||"🎁")+'</span>';
+        const name=document.createElement("strong");name.textContent=gift.name;
+        const price=document.createElement("small");price.textContent=Number(gift.coin_cost).toLocaleString()+" coins";
+        card.append(art,name,price);
+        card.addEventListener("click",()=>{
+          selected=gift;
+          grid.querySelectorAll(".gift-picker-card").forEach(item=>item.classList.remove("selected"));
+          card.classList.add("selected");
+          confirm.disabled=false;
+        });
+        grid.appendChild(card);
+      });
+      const actions=document.createElement("div");actions.className="gift-picker-actions";
+      const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>finish(null));
+      const confirm=document.createElement("button");confirm.type="button";confirm.className="premium-gift-confirm";confirm.textContent="Set required gift";confirm.disabled=true;
+      confirm.addEventListener("click",()=>finish(selected));
+      actions.append(cancel,confirm);modal.append(head,grid,actions);backdrop.appendChild(modal);
+      backdrop.addEventListener("click",event=>{if(event.target===backdrop)finish(null);});
+      document.body.appendChild(backdrop);
+      function finish(value){backdrop.remove();premiumPickerResolve=null;resolve(value);}
     });
   }
 
@@ -125,19 +243,16 @@
     window.setTimeout(() => burst.remove(), 2200);
   }
 
-  async function sendGift(gift) {
+  async function sendGift(gift, quantity = selectedQuantity) {
     if (!currentStreamId) {
       status("Open a live broadcast before sending a gift.");
       return;
     }
-    const quantityText = window.prompt("How many " + gift.name + " gifts? (1–20)", "1");
-    if (quantityText === null) return;
-    const quantity = Number(quantityText);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       status("Choose a quantity from 1 to 20.");
       return;
     }
-    const button = $("giftGrid")?.querySelector('[data-gift-id="' + gift.id + '"]');
+    const button = $("sendSelectedGift");
     if (button) button.disabled = true;
     status("Sending " + gift.name + "…");
     try {
@@ -212,8 +327,13 @@
     const title = $("streamTitle");
     if (creator) creator.textContent = stream?.host?.display_name || stream?.host?.username || "Creator";
     if (title) title.textContent = stream?.title || "Premium Live";
+    requiredGiftId = requiredGift?.id || null;
+    selectedGiftId = requiredGiftId || gifts[0]?.id || null;
+    selectedQuantity = 1;
     const panel = $("giftPanel");
     if (panel) panel.classList.add("open");
+    ensureGiftControls();
+    renderGifts();
     const label = requiredGift?.name
       ? "This is Premium. Send " + requiredGift.name + " to unlock access, or ask the streamer for an invitation."
       : "This is Premium. Send the stream's required gift or ask the streamer for an invitation.";
@@ -227,10 +347,13 @@
     showPremiumUnlock,
     loadWallet,
     loadCatalog,
-    getGifts: () => gifts
+    getGifts: () => gifts,
+    choosePremiumGift
   };
 
   document.addEventListener("DOMContentLoaded", () => {
+    addGiftTrayStyles();
+    ensureGiftControls();
     loadCatalog();
     loadWallet();
     window.setInterval(() => {
