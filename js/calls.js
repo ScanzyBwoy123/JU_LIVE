@@ -142,8 +142,9 @@
         .subscribe();
     }
   }
+  const ready=init();
   window.JULiveCalls={
-    ready:init(),
+    ready,
     isOnline(userId){
       if(!presence)return false;
       const state=presence.presenceState();
@@ -151,5 +152,5 @@
     }
   };
   window.addEventListener("beforeunload",()=>{if(presence)presence.untrack();});
-  init().catch(error=>console.warn("JU-LIVE calls:",error));
+  ready.catch(error=>console.warn("JU-LIVE calls:",error));
 })();
