@@ -158,18 +158,24 @@
 
   function ensureGiftControls() {
     const panel = $("giftPanel");
-    if (!panel || $("giftControls")) return;
-    const controls = document.createElement("div");
-    controls.className = "gift-controls";
-    controls.id = "giftControls";
-    controls.innerHTML = '<div class="gift-quantity"><button type="button" id="giftQtyMinus" aria-label="Decrease quantity">−</button><strong id="giftQtyValue">1</strong><button type="button" id="giftQtyPlus" aria-label="Increase quantity">+</button></div><div><small id="giftTotal">0 coins</small><br><button class="gift-send-button" id="sendSelectedGift" type="button">Send gift</button></div>';
-    $("giftStatus")?.before(controls);
-    $("giftQtyMinus").addEventListener("click", () => { selectedQuantity=Math.max(1,selectedQuantity-1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
-    $("giftQtyPlus").addEventListener("click", () => { selectedQuantity=Math.min(20,selectedQuantity+1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
-    $("sendSelectedGift").addEventListener("click", () => {
-      const gift=gifts.find(item=>item.id===selectedGiftId);
-      if(gift)sendGift(gift,selectedQuantity);
-    });
+    if (!panel) return;
+    let controls = $("giftControls");
+    if (!controls) {
+      controls = document.createElement("div");
+      controls.className = "gift-controls";
+      controls.id = "giftControls";
+      controls.innerHTML = '<div class="gift-quantity"><button type="button" id="giftQtyMinus" aria-label="Decrease quantity">−</button><strong id="giftQtyValue">1</strong><button type="button" id="giftQtyPlus" aria-label="Increase quantity">+</button></div><div><small id="giftTotal">0 coins</small><br><button class="gift-send-button" id="sendSelectedGift" type="button">Send gift</button></div>';
+      $("giftStatus")?.before(controls);
+    }
+    if (!controls.dataset.bound) {
+      controls.dataset.bound = "true";
+      $("giftQtyMinus")?.addEventListener("click", () => { selectedQuantity=Math.max(1,selectedQuantity-1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
+      $("giftQtyPlus")?.addEventListener("click", () => { selectedQuantity=Math.min(20,selectedQuantity+1);$("giftQtyValue").textContent=selectedQuantity;updateGiftSelection(); });
+      $("sendSelectedGift")?.addEventListener("click", () => {
+        const gift=gifts.find(item=>item.id===selectedGiftId);
+        if(gift)sendGift(gift,selectedQuantity);
+      });
+    }
     updateGiftSelection();
   }
 
