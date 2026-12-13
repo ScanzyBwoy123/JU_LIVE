@@ -25,6 +25,7 @@ let activeCallRoom = null;
 let callLocalTracks = [];
 let joiningCallId = null;
 let callStatusPollTimer = null;
+let callNoAnswerTimer = null;
 let lastJoinErrorCallId = null;
 
 function setStatus(message, error = false) {
@@ -744,6 +745,17 @@ async function showCallError(error) {
 async function startCall(callType) {
   if (!currentConversation || activeCall) return;
   lastJoinErrorCallId = null;
+  try {
+    await window.JULiveCalls?.ready;
+    const recipientId = getOtherId(currentConversation);
+    if (!window.JULiveCalls?.isOnline(recipientId)) {
+      setStatus("User is offline or unavailable. Your call was not placed.",true);
+      return;
+    }
+  } catch (_) {
+    setStatus("Could not check whether the user is online. Check your connection and try again.",true);
+    return;
+  }
   showCallOverlay(callType === "video" ? "Preparing video call…" : "Preparing audio call…",
     "Allow JU-LIVE to use your camera and microphone.",[]);
   try {
@@ -755,6 +767,12 @@ async function startCall(callType) {
         {label:"End call",className:"end-call",action:endCall}
       ]);
     watchActiveCall(activeCall.id);
+    if (callNoAnswerTimer) clearTimeout(callNoAnswerTimer);
+    callNoAnswerTimer = setTimeout(async () => {
+      if (activeCall?.id !== data.call.id || activeCall.status !== "ringing") return;
+      try { await callRequest({action:"respond-call",callId:data.call.id,decision:"end"}); } catch (_) {}
+      cleanupCall("No answer.");
+    },30000);
   } catch (error) { await showCallError(error); }
 }
 async function acceptIncomingCall() {
@@ -921,6 +939,7 @@ async function endCall() {
   cleanupCall("Call ended.");
 }
 function cleanupCall(message) {
+  if (callNoAnswerTimer) { clearTimeout(callNoAnswerTimer); callNoAnswerTimer = null; }
   if (activeCallRoom) {
     try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
     activeCallRoom = null;
@@ -955,6 +974,7 @@ $("audioCallButton").addEventListener("click",() => startCall("audio"));
 $("videoCallButton").addEventListener("click",() => startCall("video"));
 
 async function startInbox() {
+  try { await window.JULiveCalls?.ready; } catch (_) {}
   const {data,error} = await inboxClient.auth.getSession();
   if (error || !data.session?.user) { window.location.replace("account.html"); return; }
   me = data.session.user;
