@@ -1730,6 +1730,8 @@
               <p class="gift-status" id="giftStatus" aria-live="polite"></p>
             </div>
 
+          </div>
+
           <!-- CHAT -->
 
           <aside class="chat-panel">
@@ -2405,7 +2407,7 @@
         return;
       }
 
-
+      panel.classList.add("open");
       panel.scrollIntoView({
         behavior: "smooth",
         block: "center"
