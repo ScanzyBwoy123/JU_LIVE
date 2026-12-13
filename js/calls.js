@@ -8,6 +8,51 @@
   let me = null, presence = null, callChannel = null, statusChannel = null, pollTimer = null;
   let activeCall = null, room = null, tracks = [], busy = false;
   const overlay = $("globalCallOverlay");
+
+  let callToneContext = null, callToneTimer = null, callToneNodes = [];
+  function unlockCallAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      if (!callToneContext) callToneContext = new AudioContextClass();
+      if (callToneContext.state === "suspended") callToneContext.resume().catch(() => {});
+    } catch (_) {}
+  }
+  function stopCallRingtone() {
+    if (callToneTimer) { clearInterval(callToneTimer); callToneTimer = null; }
+    callToneNodes.forEach(node => { try { node.stop(); } catch (_) {} });
+    callToneNodes = [];
+  }
+  function playCallRingBurst() {
+    if (!callToneContext || callToneContext.state !== "running") return;
+    const now = callToneContext.currentTime;
+    const gain = callToneContext.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.035);
+    gain.gain.setValueAtTime(0.055, now + 0.48);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+    gain.connect(callToneContext.destination);
+    [440, 480].forEach(frequency => {
+      const oscillator = callToneContext.createOscillator();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      oscillator.connect(gain);
+      oscillator.start(now);
+      oscillator.stop(now + 0.66);
+      callToneNodes.push(oscillator);
+    });
+    setTimeout(() => { callToneNodes = callToneNodes.filter(node => node.context !== callToneContext || node.state !== "finished"); }, 700);
+  }
+  function startCallRingtone() {
+    stopCallRingtone();
+    unlockCallAudio();
+    if (!callToneContext || callToneContext.state !== "running") return;
+    playCallRingBurst();
+    callToneTimer = setInterval(playCallRingBurst, 1800);
+  }
+  document.addEventListener("pointerdown", unlockCallAudio, {once:true,capture:true});
+  document.addEventListener("touchend", unlockCallAudio, {once:true,capture:true});
+  document.addEventListener("keydown", unlockCallAudio, {once:true,capture:true});
   function notify(message) {
     const toast=$("toast");
     if(toast){toast.textContent=message;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),3200);}
@@ -36,6 +81,7 @@
     const media=$("globalCallMedia");if(media){media.replaceChildren();const p=document.createElement("div");p.className="global-call-wait";p.textContent="Connecting securely…";media.append(p);}
   }
   function close(message){
+    stopCallRingtone();
     clearMedia();activeCall=null;busy=false;
     if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
     if(statusChannel){client.removeChannel(statusChannel);statusChannel=null;}
@@ -54,7 +100,7 @@
     if(type==="video")tracks.push(await LivekitClient.createLocalVideoTrack({facingMode:"user",resolution:{width:640,height:480}}));
   }
   async function connect(call){
-    if(busy)return;busy=true;
+    if(busy)return;stopCallRingtone();busy=true;
     try{
       if(!tracks.some(t=>t.kind==="audio"))await prepare(call.call_type);
       const data=await request({action:"call-token",callId:call.id});
@@ -96,6 +142,7 @@
   }
   async function accept(){
     if(!activeCall||activeCall.status!=="ringing")return;
+    stopCallRingtone();
     const call=activeCall;
     show("Joining call…","Preparing your microphone and camera.",[]);
     try{
@@ -134,6 +181,7 @@
   async function receive(row){
     if(activeCall||row.status!=="ringing")return;
     activeCall=row;
+    startCallRingtone();
     let name="JU-LIVE user";try{name=await profileName(row.caller_id);}catch(_){}
     show(row.call_type==="video"?"Incoming video call":"Incoming audio call","Call from "+name,[
       {label:"Decline",cls:"decline",run:decline},{label:"Accept",cls:"accept",run:accept}
