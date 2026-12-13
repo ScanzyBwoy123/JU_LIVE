@@ -170,13 +170,13 @@
     $("liveStreamNoticeTitle").textContent = message;
     $("liveStreamNoticeDetail").textContent = state === "paused"
       ? "The video will return when the streamer resumes."
-      : state === "ended" ? "This broadcast is over. You can return to Discover to watch another live." : "";
+      : state === "ended" ? "This broadcast is over. You can return to Discover to watch another live." : state === "premium" ? "The streamer switched this broadcast to Premium. You need an invitation to continue watching." : "";
     notice.style.display = "flex";
     notice.dataset.state = state;
     const badge = $("liveStatusBadge");
     if (badge) {
       badge.hidden = false;
-      badge.textContent = state === "paused" ? "PAUSED" : state === "ended" ? "ENDED" : "LIVE";
+      badge.textContent = state === "paused" ? "PAUSED" : state === "ended" ? "ENDED" : state === "premium" ? "PREMIUM" : "LIVE";
       badge.style.background = state === "live" ? "#e11d48" : "#52525b";
     }
   }
@@ -189,6 +189,43 @@
       badge.hidden = false;
       badge.textContent = "LIVE";
       badge.style.background = "#e11d48";
+    }
+  }
+
+
+  async function activatePremiumLive() {
+    if (!currentStreamId || !isHost) return;
+    if (!window.confirm("Switch this live to Premium? All ordinary viewers will be removed immediately and will need an invitation to rejoin.")) return;
+    const button = $("goPremiumButton");
+    if (button) button.disabled = true;
+    try {
+      const result = await request("set-premium", { streamId: currentStreamId });
+      if (!result.success) throw new Error("Could not switch this live to Premium.");
+      if (button) { button.hidden = true; button.disabled = false; }
+      $("invitePremiumViewerButton").hidden = false;
+      $("liveStatusBadge").textContent = "PREMIUM";
+      $("liveStatusBadge").style.background = "#8b5cf6";
+      notify("Premium Live is active. Ordinary viewers have been removed.");
+      await loadLiveStreams();
+    } catch (error) {
+      if (button) button.disabled = false;
+      notify(error.message || "Could not switch to Premium.");
+    }
+  }
+
+  async function invitePremiumViewer() {
+    if (!currentStreamId || !isHost) return;
+    const username = window.prompt("Enter the viewer's JU-LIVE username:");
+    if (!username || !username.trim()) return;
+    const button = $("invitePremiumViewerButton");
+    if (button) button.disabled = true;
+    try {
+      const result = await request("invite-premium", { streamId: currentStreamId, username: username.trim() });
+      notify("Premium invitation access granted to @" + result.username + ".");
+    } catch (error) {
+      notify(error.message || "Could not invite this viewer.");
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
@@ -305,6 +342,8 @@
       $("streamViewers").textContent = "1";
       $("endLiveButton").hidden = false;
       $("pauseLiveButton").hidden = false;
+      $("goPremiumButton").hidden = false;
+      $("invitePremiumViewerButton").hidden = true;
       $("pauseLiveButton").querySelector("span").textContent = "Pause live";
       $("closeLiveViewerButton").hidden = true;
       $("liveStatusBadge").hidden = false;
@@ -350,6 +389,8 @@
       isPaused = false;
       $("messageLiveCreatorButton").hidden = true;
       $("pauseLiveButton").hidden = true;
+      $("goPremiumButton").hidden = true;
+      $("invitePremiumViewerButton").hidden = true;
       clearMedia();
       button.hidden = true;
       $("liveControlsToggle").hidden = true;
@@ -804,6 +845,19 @@
           await loadLiveStreams();
           return;
         }
+        if (stream.is_premium) {
+          if (room) room.disconnect();
+          room = null;
+          closeLiveChat();
+          closeLiveReactions();
+          clearMedia();
+          showStreamNotice("Premium Live", "premium");
+          notify("This live is now Premium. An invitation is required to watch.");
+          currentStreamId = null;
+          currentCreatorUserId = null;
+          await loadLiveStreams();
+          return;
+        }
         if (stream.status === "paused") {
           showStreamNotice("The streamer has paused this live.", "paused");
         } else {
@@ -846,6 +900,8 @@
       }
     });
     $("pauseLiveButton")?.addEventListener("click", toggleLivePause);
+    $("goPremiumButton")?.addEventListener("click", activatePremiumLive);
+    $("invitePremiumViewerButton")?.addEventListener("click", invitePremiumViewer);
     $("messageLiveCreatorButton")?.addEventListener("click", () => {
       if (!currentCreatorUserId) return notify("Creator profile is unavailable.");
       window.location.href = "inbox.html?user=" + encodeURIComponent(currentCreatorUserId);
