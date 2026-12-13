@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JU-LIVE Camera & Microphone Test</title>
+<style>
+body{font-family:Arial,sans-serif;background:#101827;color:#f8fafc;margin:0;padding:24px;line-height:1.5}
+main{max-width:520px;margin:auto}
+button{width:100%;padding:16px;border:0;border-radius:10px;background:#0d9488;color:white;font-size:16px;font-weight:700}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1e293b;padding:14px;border-radius:10px}
+p{color:#cbd5e1}
+</style>
+</head>
+<body>
+<main>
+<h2>JU-LIVE Camera & Microphone Test</h2>
+<p>Open this page in Google Chrome on the Android phone. Tap the button and allow camera and microphone access if Chrome asks. This test does not record or upload anything.</p>
+<button id="test">Test camera and microphone</button>
+<pre id="result">Waiting for you to start the test.</pre>
+<script>
+const result = document.getElementById("result");
+document.getElementById("test").addEventListener("click", async () => {
+  result.textContent = "Requesting camera and microphone…";
+  const details = [
+    "Secure connection: " + window.isSecureContext,
+    "Camera/microphone API available: " + Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    "Browser: " + navigator.userAgent
+  ];
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("getUserMedia is unavailable in this browser context.");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+    });
+    details.push("RESULT: PERMISSION AND MEDIA ACCESS SUCCEEDED");
+    details.push("Audio track: " + stream.getAudioTracks().length);
+    details.push("Video track: " + stream.getVideoTracks().length);
+    stream.getTracks().forEach(track => track.stop());
+    details.push("Test streams stopped safely.");
+  } catch (error) {
+    details.push("RESULT: FAILED");
+    details.push("Error name: " + (error && error.name ? error.name : "Unknown"));
+    details.push("Error message: " + (error && error.message ? error.message : String(error)));
+  }
+  result.textContent = details.join("\n");
+});
+</script>
+</main>
+</body>
+</html>
