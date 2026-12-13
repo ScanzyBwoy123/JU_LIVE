@@ -749,7 +749,7 @@ async function startCall(callType) {
     await window.JULiveCalls?.ready;
     const recipientId = getOtherId(currentConversation);
     if (!window.JULiveCalls?.isOnline(recipientId)) {
-      setStatus("User is offline or unavailable. Your call was not placed.",true);
+      setStatus("User is offline. Your call was not placed.",true);
       return;
     }
   } catch (_) {
@@ -769,7 +769,10 @@ async function startCall(callType) {
     watchActiveCall(activeCall.id);
     if (callNoAnswerTimer) clearTimeout(callNoAnswerTimer);
     callNoAnswerTimer = setTimeout(async () => {
-      if (activeCall?.id !== data.call.id || activeCall.status !== "ringing") return;
+      if (activeCall?.id !== data.call.id) return;
+      const {data:latestCall} = await inboxClient.schema("ju_live").from("call_sessions")
+        .select("status").eq("id",data.call.id).maybeSingle();
+      if (latestCall?.status !== "ringing") return;
       try { await callRequest({action:"respond-call",callId:data.call.id,decision:"end"}); } catch (_) {}
       cleanupCall("No answer.");
     },30000);
