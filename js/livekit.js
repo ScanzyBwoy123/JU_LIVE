@@ -180,7 +180,7 @@
     $("liveStreamNoticeTitle").textContent = message;
     $("liveStreamNoticeDetail").textContent = state === "paused"
       ? "The video will return when the streamer resumes."
-      : state === "ended" ? "This broadcast is over. You can return to Discover to watch another live." : state === "premium" ? "The streamer switched this broadcast to Premium. You need an invitation to continue watching." : "";
+      : state === "ended" ? "This broadcast is over. You can return to Discover to watch another live." : state === "premium" ? "The streamer switched this broadcast to Premium. Send the required gift or receive an invitation to continue watching." : "";
     notice.style.display = "flex";
     notice.dataset.state = state;
     const badge = $("liveStatusBadge");
@@ -478,6 +478,7 @@
     } catch (error) {
       if (error.code === "PREMIUM_REQUIRED") {
         currentStreamData = stream;
+        showStreamNotice("Premium Live", "premium");
         window.JULiveGifts?.showPremiumUnlock(stream, error.requiredGift);
         return;
       }
