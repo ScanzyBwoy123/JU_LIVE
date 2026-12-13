@@ -70,7 +70,7 @@
       const copy = document.createElement("span");
       copy.className = "notification-copy";
       const title = document.createElement("strong");
-      title.textContent = row.notification_type === "stream_started" ? name + " is live now" : row.notification_type === "direct_message" ? "New message from " + name : row.notification_type === "new_follower" ? name + " started following you" : row.notification_type === "gift_received" ? name + " sent you a gift" : "New activity from " + name;
+      title.textContent = row.notification_type === "stream_started" ? name + " is live now" : row.notification_type === "direct_message" ? "New message from " + name : row.notification_type === "missed_call" ? "Missed call from " + name : row.notification_type === "new_follower" ? name + " started following you" : row.notification_type === "gift_received" ? name + " sent you a gift" : "New activity from " + name;
       const time = document.createElement("span");
       time.textContent = timeAgo(row.created_at) + (row.notification_type === "stream_started" ? " · Tap to watch" : row.notification_type === "direct_message" ? " · Tap to reply" : "");
       copy.append(title, time);
@@ -125,7 +125,7 @@
   async function openNotification(row) {
     try {
       await markRead(row);
-      if (row.notification_type === "direct_message" && row.conversation_id) {
+      if ((row.notification_type === "direct_message" || row.notification_type === "missed_call") && row.conversation_id) {
         window.location.href = "inbox.html?conversation=" + encodeURIComponent(row.conversation_id);
         return;
       }
@@ -181,7 +181,7 @@
         try { await loadProfiles([incoming.actor_id]); } catch (_) {}
         render();
         const profile = profiles.get(incoming.actor_id);
-        notify(incoming.notification_type === "direct_message" ? "New message from " + (profile?.display_name || profile?.username || "a JU-LIVE user") : (profile?.display_name || profile?.username || "A creator") + " is live now.");
+        notify(incoming.notification_type === "direct_message" ? "New message from " + (profile?.display_name || profile?.username || "a JU-LIVE user") : incoming.notification_type === "missed_call" ? "Missed call from " + (profile?.display_name || profile?.username || "a JU-LIVE user") : (profile?.display_name || profile?.username || "A creator") + " is live now.");
       })
       .subscribe();
   }
