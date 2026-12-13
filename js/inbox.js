@@ -837,57 +837,70 @@ async function joinCall(call) {
     $("callTitle").textContent = call.call_type === "video" ? "Video call" : "Audio call";
     $("callSubtitle").textContent = "Connected with "+name;
     $("callActionButtons").replaceChildren();
-    const mute = document.createElement("button");
-    mute.type = "button";
-    mute.textContent = "Mute microphone";
+    const makeCallIconButton = (label,svg,className="") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "call-icon-button " + className;
+      button.setAttribute("aria-label",label);
+      button.title = label;
+      button.innerHTML = svg;
+      button.style.cssText = "width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;gap:0;font-size:0;line-height:1";
+      button.querySelector("svg").style.cssText = "width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round";
+      return button;
+    };
+    const mute = makeCallIconButton("Mute microphone",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg>');
     mute.addEventListener("click",async () => {
       const track = callLocalTracks.find(item => item.kind === "audio");
       if (!track) return;
-      if (track.isMuted) { await track.unmute(); mute.textContent = "Mute microphone"; }
-      else { await track.mute(); mute.textContent = "Unmute microphone"; }
+      if (track.isMuted) {
+        await track.unmute();
+        mute.setAttribute("aria-label","Mute microphone");
+        mute.title = "Mute microphone";
+        mute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/></svg>';
+      } else {
+        await track.mute();
+        mute.setAttribute("aria-label","Unmute microphone");
+        mute.title = "Unmute microphone";
+        mute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1M5 10v1a7 7 0 0 0 11.9 5M19 10v1a7 7 0 0 1-.7 3M12 18v4m-4 0h8M3 3l18 18"/></svg>';
+      }
     });
     $("callActionButtons").appendChild(mute);
     if (call.call_type === "video") {
-      const camera = document.createElement("button");
-      camera.type = "button";
-      camera.textContent = "Turn camera off";
+      const camera = makeCallIconButton("Turn camera off",'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>');
       camera.addEventListener("click",async () => {
         const track = callLocalTracks.find(item => item.kind === "video");
         if (!track) return;
-        if (track.isMuted) { await track.unmute(); camera.textContent = "Turn camera off"; }
-        else { await track.mute(); camera.textContent = "Turn camera on"; }
+        if (track.isMuted) {
+          await track.unmute();
+          camera.setAttribute("aria-label","Turn camera off");
+          camera.title = "Turn camera off";
+        } else {
+          await track.mute();
+          camera.setAttribute("aria-label","Turn camera on");
+          camera.title = "Turn camera on";
+        }
       });
       $("callActionButtons").appendChild(camera);
 
-      const flip = document.createElement("button");
-      flip.type = "button";
+      const flip = makeCallIconButton("Switch to back camera",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M5 3 2 6l3 3M2 6h6"/></svg>');
       let useBackCamera = false;
-      flip.textContent = "Switch camera";
       flip.addEventListener("click",async () => {
         const track = callLocalTracks.find(item => item.kind === "video");
         if (!track) return;
         flip.disabled = true;
         try {
           const nextFacingMode = useBackCamera ? "user" : "environment";
-          await track.restartTrack({
-            facingMode: nextFacingMode,
-            width:{ideal:640},
-            height:{ideal:480}
-          });
+          await track.restartTrack({facingMode:nextFacingMode,width:{ideal:640},height:{ideal:480}});
           useBackCamera = !useBackCamera;
-          flip.textContent = useBackCamera ? "Use front camera" : "Use back camera";
+          flip.setAttribute("aria-label",useBackCamera ? "Switch to front camera" : "Switch to back camera");
+          flip.title = useBackCamera ? "Switch to front camera" : "Switch to back camera";
         } catch (error) {
           setStatus("Could not switch camera: " + (error?.message || "camera unavailable"),true);
-        } finally {
-          flip.disabled = false;
-        }
+        } finally { flip.disabled = false; }
       });
       $("callActionButtons").appendChild(flip);
     }
-    const end = document.createElement("button");
-    end.type = "button";
-    end.className = "end-call";
-    end.textContent = "End call";
+    const end = makeCallIconButton("End call",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14c4-4 12-4 16 0l-2 4-4-1-1-3h-2l-1 3-4 1-2-4Z"/></svg>',"end-call");
     end.addEventListener("click",endCall);
     $("callActionButtons").appendChild(end);
   } catch (error) {
