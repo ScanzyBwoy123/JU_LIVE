@@ -208,6 +208,10 @@
 
   function showPremiumUnlock(stream, requiredGift) {
     setStream(stream);
+    const creator = $("streamCreator");
+    const title = $("streamTitle");
+    if (creator) creator.textContent = stream?.host?.display_name || stream?.host?.username || "Creator";
+    if (title) title.textContent = stream?.title || "Premium Live";
     const panel = $("giftPanel");
     if (panel) panel.classList.add("open");
     const label = requiredGift?.name
