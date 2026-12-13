@@ -90,6 +90,8 @@
       button.type = "button";
       button.className = "gift" + (gift.id === selectedGiftId ? " selected" : "") + (gift.id === requiredGiftId ? " required" : "");
       button.dataset.giftId = gift.id;
+      button.dataset.animation = gift.animation_key || "gift";
+      button.dataset.tier = Number(gift.coin_cost) >= 2500 ? "elite" : Number(gift.coin_cost) >= 250 ? "premium" : "classic";
       const icon = document.createElement("span");
       icon.className = "gift-art";
       icon.innerHTML = artwork[gift.animation_key] || '<span class="gift-fallback">'+(gift.symbol || "🎁")+'</span>';
@@ -203,7 +205,7 @@
       let selected=null;
       available.forEach(gift=>{
         const card=document.createElement("button");
-        card.type="button";card.className="gift-picker-card";
+        card.type="button";card.className="gift-picker-card";card.dataset.tier=Number(gift.coin_cost)>=2500?"elite":Number(gift.coin_cost)>=250?"premium":"classic";
         const art=document.createElement("span");art.className="gift-art";
         art.innerHTML=artwork[gift.animation_key]||'<span>'+(gift.symbol||"🎁")+'</span>';
         const name=document.createElement("strong");name.textContent=gift.name;
