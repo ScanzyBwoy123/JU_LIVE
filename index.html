@@ -845,6 +845,11 @@
     .gift { min-height:106px; position:relative; overflow:hidden; }
     .gift.selected { border-color:var(--gold); background:rgba(245,185,66,.12); box-shadow:0 0 0 1px rgba(245,185,66,.2); }
     .gift-emoji { filter:drop-shadow(0 5px 10px rgba(255,255,255,.18)); }
+    .gift-art { display:flex; align-items:center; justify-content:center; height:48px; margin-bottom:5px; }
+    .gift-art svg { width:46px; height:46px; overflow:visible; }
+    .gift-send-burst .gift-art { height:auto; margin:0 auto 6px; }
+    .gift-send-burst .gift-art svg { width:100px; height:100px; }
+
     .gift-send-overlay { position:absolute; inset:0; z-index:15; display:flex; align-items:center; justify-content:center; pointer-events:none; }
     .gift-send-burst { text-align:center; font-size:clamp(54px,10vw,92px); filter:drop-shadow(0 10px 30px rgba(245,185,66,.45)); animation:juGiftBurst 2.1s ease-out forwards; }
     .gift-send-burst span { display:block; font-size:14px; font-weight:900; letter-spacing:.08em; color:#fff; text-shadow:0 2px 12px #000; }
