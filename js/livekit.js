@@ -211,14 +211,8 @@
       let gifts = window.JULiveGifts?.getGifts?.() || [];
       if (!gifts.length) gifts = (await request("gift-catalog")).gifts || [];
       if (!gifts.length) throw new Error("No active gifts are available yet.");
-      const choices = gifts.map((gift, index) =>
-        (index + 1) + ". " + gift.name + " — " + Number(gift.coin_cost).toLocaleString() + " coins"
-      ).join("\n");
-      const answer = window.prompt("Choose the exact gift viewers must send to unlock Premium:\n\n" + choices + "\\n\\nEnter the gift number:");
-      if (answer === null) return;
-      const index = Number(answer) - 1;
-      if (!Number.isInteger(index) || index < 0 || index >= gifts.length) throw new Error("Choose a valid gift number.");
-      const selectedGift = gifts[index];
+      const selectedGift = await window.JULiveGifts?.choosePremiumGift?.(gifts);
+      if (!selectedGift) return;
       if (!window.confirm("Switch this same live to Premium? Viewers must send " + selectedGift.name + " (" + selectedGift.coin_cost + " coins) or receive your invitation. Everyone currently watching will be removed.")) return;
       const result = await request("set-premium", { streamId: currentStreamId, premiumGiftId: selectedGift.id });
       if (!result.success) throw new Error("Could not switch this live to Premium.");
