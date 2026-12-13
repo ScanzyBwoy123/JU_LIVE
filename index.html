@@ -1359,6 +1359,18 @@
     .global-call-wait{color:#b7b7c8;font-size:14px}
     @media(max-width:600px){.global-call-panel{padding:16px}.global-call-media{min-height:160px}}
 
+  
+    #live.immersive-view .live-creator-header,
+    #live.immersive-view .live-stage-controls,
+    #live.immersive-view .live-status,
+    #live.immersive-view .live-viewer-back,
+    #live.immersive-view .stage-overlay,
+    #live.immersive-view .chat-panel,
+    #live.immersive-view .live-feed-hint {
+      display:none !important;
+    }
+    #live.immersive-view .video-stage { cursor:pointer; }
+
   </style>
 </head>
 
@@ -1624,7 +1636,7 @@
 
           <div>
 
-            <div class="video-stage">
+            <div class="video-stage" id="liveVideoStage" tabindex="0" aria-label="Tap to show or hide live controls">
               
               <div id="liveVideoContainer"></div>
               <button id="closeLiveViewerButton" class="live-viewer-back" type="button" aria-label="Back to discover" title="Back to discover">‹</button>
@@ -2971,6 +2983,26 @@
      * SHARE
      * ==========================================
      */
+
+
+    const liveVideoStage = document.getElementById("liveVideoStage");
+    const liveViewerPage = document.getElementById("live");
+    if (liveVideoStage && liveViewerPage && !liveVideoStage.dataset.immersiveToggleBound) {
+      liveVideoStage.dataset.immersiveToggleBound = "true";
+      const toggleLiveInterface = () => {
+        const hidden = liveViewerPage.classList.toggle("immersive-view");
+        liveVideoStage.setAttribute("aria-label", hidden ? "Tap to show live controls" : "Tap to hide live controls");
+      };
+      liveVideoStage.addEventListener("click", event => {
+        if (event.target.closest("button,input,textarea,a,.live-controls-menu")) return;
+        toggleLiveInterface();
+      });
+      liveVideoStage.addEventListener("keydown", event => {
+        if (event.target !== liveVideoStage || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        toggleLiveInterface();
+      });
+    }
 
     const liveStage = document.querySelector("#live .video-stage");
     if (liveStage && !liveStage.dataset.reactionGestureBound) {
