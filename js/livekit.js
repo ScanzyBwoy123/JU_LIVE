@@ -388,6 +388,14 @@
     }
   }
 
+  window.JULiveDisconnect = async () => {
+    if (room) { room.disconnect(); room = null; }
+    closeLiveChat();
+    closeLiveReactions();
+    clearMedia();
+    currentCreatorUserId = null;
+  };
+
   window.JULiveStartBroadcast = startBroadcast;
   window.JULiveJoinStream = joinBroadcast;
   window.JULiveReconnect = async () => { if (currentStreamData) await joinBroadcast(currentStreamData); };
@@ -946,7 +954,7 @@
       if (!currentCreatorUserId) return notify("Creator profile is unavailable.");
       window.location.href = "inbox.html?user=" + encodeURIComponent(currentCreatorUserId);
     });
-    $("closeLiveViewerButton")?.addEventListener("click", () => { closeLiveChat(); if (room) room.disconnect(); room = null; currentStreamId = null; currentCreatorUserId = null; $("messageLiveCreatorButton").hidden = true; window.switchPage("discover"); });
+    $("closeLiveViewerButton")?.addEventListener("click", () => { window.JULiveGifts?.stopPremiumMinuteSession("Premium viewing stopped."); window.JULiveDisconnect?.(); currentStreamId = null; $("messageLiveCreatorButton").hidden = true; window.switchPage("discover"); });
     $("sendMessageButton")?.addEventListener("click", sendLiveComment);
     $("chatInput")?.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendLiveComment(); }
