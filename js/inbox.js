@@ -637,7 +637,20 @@ function hideCallOverlay() {
 }
 async function callRequest(payload) {
   const {data,error} = await inboxClient.functions.invoke("ju-live-token",{body:payload});
-  if (error) throw new Error(data?.error || error.message || "Call request failed.");
+  if (error) {
+    let detail = data?.error || "";
+    const response = error.context;
+    if (!detail && response && typeof response.clone === "function") {
+      try {
+        const body = await response.clone().json();
+        detail = body?.error || body?.message || "";
+      } catch (_) {
+        try { detail = (await response.clone().text()).slice(0,500); } catch (_) {}
+      }
+    }
+    const status = response?.status ? " (HTTP "+response.status+")" : "";
+    throw new Error((error.message || "Call request failed.")+status+(detail ? ": "+detail : ""));
+  }
   if (data?.error) throw new Error(data.error);
   return data;
 }
@@ -748,13 +761,19 @@ async function acceptIncomingCall() {
   if (!activeCall || activeCall.status !== "ringing") return;
   lastJoinErrorCallId = null;
   const incoming = activeCall;
+  let stage = "requesting camera and microphone access";
   showCallOverlay("Preparing call…","Allow JU-LIVE to use your camera and microphone.",[]);
   try {
     await prepareCallMedia(incoming.call_type);
+    stage = "sending the answer to the other phone";
     await callRequest({action:"respond-call",callId:incoming.id,decision:"accept"});
     activeCall = {...incoming,status:"accepted"};
+    stage = "joining the LiveKit call room";
     await joinCall(activeCall);
-  } catch (error) { await showCallError(error); }
+  } catch (error) {
+    const detail = error?.message || "Unknown error";
+    await showCallError(new Error(detail.includes(": ") ? detail : stage+": "+detail));
+  }
 }
 async function declineIncomingCall() {
   if (!activeCall) return;
