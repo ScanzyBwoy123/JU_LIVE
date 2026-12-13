@@ -327,7 +327,8 @@
       if (!localTracks.length) {
         throw new Error("Enable your camera and microphone before starting your broadcast.");
       }
-      const data = await request("create", { title, description, category: "General" });
+      const category = $("studioCategory")?.value || "General";
+      const data = await request("create", { title, description, category });
       currentStreamId = data.streamId;
       currentStreamData = { id: currentStreamId };
       window.JULiveGifts?.setStream(currentStreamData);
@@ -491,7 +492,8 @@
     if (!grid) return;
     try {
       const data = await request("list");
-      liveStreams = (data.streams || []).filter(stream => stream.status === "live");
+      const allLiveStreams = (data.streams || []).filter(stream => stream.status === "live");
+      liveStreams = window.JULiveDiscovery?.filterStreams ? window.JULiveDiscovery.filterStreams(allLiveStreams) : allLiveStreams;
       grid.replaceChildren();
       if (!liveStreams.length) {
         const empty = document.createElement("div");
@@ -514,6 +516,16 @@
         }
         card.querySelector(".creator-name").textContent = cardName;
         card.querySelector(".stream-title").textContent = stream.title;
+        const meta = document.createElement("div");
+        meta.className = "discovery-stream-meta";
+        if (stream.host?.country_code) {
+          const names = window.JULiveDiscovery?.countryName || {};
+          const tag = document.createElement("span");
+          tag.textContent = (window.JULiveDiscovery?.countryFlag?.(stream.host.country_code) || "🌍") + " " + (names[stream.host.country_code] || stream.host.country_code);
+          meta.appendChild(tag);
+        }
+        if (stream.category) { const tag=document.createElement("span"); tag.textContent=stream.category; meta.appendChild(tag); }
+        if (meta.childElementCount) card.querySelector(".card-info").appendChild(meta);
         card.addEventListener("click", () => joinBroadcast(stream));
         grid.appendChild(card);
       });
@@ -522,6 +534,8 @@
     }
   }
 
+
+  window.JULiveRefreshDiscover = loadLiveStreams;
 
   function renderChatMessage(row, displayName) {
     const chat = $("chatMessages");
