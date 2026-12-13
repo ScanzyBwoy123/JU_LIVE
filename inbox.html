@@ -102,6 +102,7 @@ body.call-active{overflow:hidden}
 .call-media video.call-remote-video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;background:#000}
 .call-media audio{display:none}
 .call-media video.call-local-video{position:absolute!important;right:14px;bottom:14px;width:clamp(92px,25vw,150px)!important;height:clamp(128px,32vh,205px)!important;max-height:none;object-fit:cover;border:2px solid #fff;border-radius:14px;z-index:3;background:#171721}
+.call-media.outgoing-preview video.call-local-video{inset:0;right:auto;bottom:auto;width:100%!important;height:100%!important;max-height:none;object-fit:cover;border:0;border-radius:0;z-index:1}
 .call-actions{flex:0 0 auto;width:100%;padding:8px 0 max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
 .call-actions button{min-height:48px;min-width:105px;padding:0 18px;border-radius:28px;font-size:14px}
 @media(max-width:760px){
@@ -165,6 +166,6 @@ if ("serviceWorker" in navigator) {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
 <script src="js/calls.js?v=6"></script>
-<script src="js/inbox.js?v=24"></script>
+<script src="js/inbox.js?v=25"></script>
 </body>
 </html>
