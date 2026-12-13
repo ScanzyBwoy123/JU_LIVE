@@ -4,6 +4,7 @@
   const endpoint = "ju-live-token";
   let room = null;
   let currentStreamId = null;
+  let currentStreamData = null;
   let currentCreatorUserId = null;
   let localPreview = null;
   let localTracks = [];
@@ -45,7 +46,12 @@
     const { data, error } = await supabase.functions.invoke(endpoint, {
       body: { action, ...payload }
     });
-    if (error) throw new Error(data?.error || error.message || "Streaming request failed.");
+    if (error || data?.error) {
+      const failure = new Error(data?.error || error.message || "Streaming request failed.");
+      failure.code = data?.code || null;
+      failure.requiredGift = data?.requiredGift || null;
+      throw failure;
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
@@ -195,21 +201,33 @@
 
   async function activatePremiumLive() {
     if (!currentStreamId || !isHost) return;
-    if (!window.confirm("Switch this live to Premium? All ordinary viewers will be removed immediately and will need an invitation to rejoin.")) return;
     const button = $("goPremiumButton");
     if (button) button.disabled = true;
     try {
-      const result = await request("set-premium", { streamId: currentStreamId });
+      let gifts = window.JULiveGifts?.getGifts?.() || [];
+      if (!gifts.length) gifts = (await request("gift-catalog")).gifts || [];
+      if (!gifts.length) throw new Error("No active gifts are available yet.");
+      const choices = gifts.map((gift, index) =>
+        (index + 1) + ". " + gift.name + " — " + Number(gift.coin_cost).toLocaleString() + " coins"
+      ).join("\\n");
+      const answer = window.prompt("Choose the exact gift viewers must send to unlock Premium:\\n\\n" + choices + "\\n\\nEnter the gift number:");
+      if (answer === null) return;
+      const index = Number(answer) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= gifts.length) throw new Error("Choose a valid gift number.");
+      const selectedGift = gifts[index];
+      if (!window.confirm("Switch this same live to Premium? Viewers must send " + selectedGift.name + " (" + selectedGift.coin_cost + " coins) or receive your invitation. Everyone currently watching will be removed.")) return;
+      const result = await request("set-premium", { streamId: currentStreamId, premiumGiftId: selectedGift.id });
       if (!result.success) throw new Error("Could not switch this live to Premium.");
-      if (button) { button.hidden = true; button.disabled = false; }
+      if (button) button.hidden = true;
       $("invitePremiumViewerButton").hidden = false;
       $("liveStatusBadge").textContent = "PREMIUM";
       $("liveStatusBadge").style.background = "#8b5cf6";
-      notify("Premium Live is active. Ordinary viewers have been removed.");
+      notify("Premium Live is active. Required gift: " + selectedGift.name + ".");
       await loadLiveStreams();
     } catch (error) {
-      if (button) button.disabled = false;
       notify(error.message || "Could not switch to Premium.");
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
@@ -307,6 +325,8 @@
       }
       const data = await request("create", { title, description, category: "General" });
       currentStreamId = data.streamId;
+      currentStreamData = { id: currentStreamId };
+      window.JULiveGifts?.setStream(currentStreamData);
       isHost = true;
       isPaused = false;
       $("liveControlsToggle").hidden = false;
@@ -372,6 +392,7 @@
 
   window.JULiveStartBroadcast = startBroadcast;
   window.JULiveJoinStream = joinBroadcast;
+  window.JULiveReconnect = async () => { if (currentStreamData) await joinBroadcast(currentStreamData); };
 
   async function endBroadcast() {
     if (!currentStreamId || !isHost) return;
@@ -449,6 +470,11 @@
       await openLiveChat(stream.id);
       if (!room.remoteParticipants.size) notify("Connected. Waiting for the creator's video…");
     } catch (error) {
+      if (error.code === "PREMIUM_REQUIRED") {
+        currentStreamData = stream;
+        window.JULiveGifts?.showPremiumUnlock(stream, error.requiredGift);
+        return;
+      }
       notify(error.message || "Could not join this broadcast.");
     }
   }
