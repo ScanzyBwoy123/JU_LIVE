@@ -2500,6 +2500,13 @@
      * ==========================================
      */
 
+    // Keep live gift controls outside the transformed video/layout containers.
+    const liveRoot = document.getElementById("live");
+    const giftButtonNode = document.getElementById("giftButton");
+    const giftPanelNode = document.getElementById("giftPanel");
+    if (liveRoot && giftButtonNode && giftButtonNode.parentElement !== liveRoot) liveRoot.appendChild(giftButtonNode);
+    if (liveRoot && giftPanelNode && giftPanelNode.parentElement !== liveRoot) liveRoot.appendChild(giftPanelNode);
+
     function toggleGiftPanel(event) {
       event?.preventDefault();
       event?.stopPropagation();
@@ -3292,7 +3299,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=5"></script>
-  <script src="js/gifts.js?v=6"></script>
+  <script src="js/gifts.js?v=7"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script src="js/livekit.js?v=28"></script>
   <script src="js/discovery.js?v=2"></script>
