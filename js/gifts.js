@@ -12,6 +12,10 @@
   let requiredGiftId = null;
   let selectedQuantity = 1;
   let premiumPickerResolve = null;
+  let premiumSessionId = null;
+  let premiumSessionTimer = null;
+  let premiumRenewTimer = null;
+  let premiumPeriodEndsAt = null;
 
   const artwork = {
     petal: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M31 57c2-15 0-25-7-34" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/><path d="M28 43c-13-2-17-9-15-17 10 0 17 5 15 17Z" fill="#22c55e"/><path d="M35 31c-2-14 4-23 15-26 4 12-1 22-15 26Z" fill="#fb7185"/><path d="M35 31c-10-8-10-17-4-24 9 6 11 14 4 24Z" fill="#fda4af"/></svg>',
@@ -165,6 +169,68 @@
     if (totalEl) totalEl.textContent = total.toLocaleString() + " coins";
     const send = $("sendSelectedGift");
     if (send) send.textContent = "Send gift";
+  }
+
+  function clearPremiumSessionTimers() {
+    if (premiumSessionTimer) window.clearInterval(premiumSessionTimer);
+    if (premiumRenewTimer) window.clearTimeout(premiumRenewTimer);
+    premiumSessionTimer = null; premiumRenewTimer = null;
+  }
+  function updatePremiumMinuteLabel() {
+    const label = $("premiumMinuteStatus");
+    if (!label || !premiumPeriodEndsAt) return;
+    const seconds = Math.max(0, Math.ceil((new Date(premiumPeriodEndsAt).getTime() - Date.now()) / 1000));
+    label.textContent = "Premium access active · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " remaining";
+  }
+  function stopPremiumMinuteSession(message) {
+    clearPremiumSessionTimers();
+    const sessionId = premiumSessionId; premiumSessionId = null; premiumPeriodEndsAt = null;
+    if (sessionId) invoke("premium-session-stop", { sessionId }).catch(() => {});
+    const label = $("premiumMinuteStatus"); if (label) label.textContent = message || "Premium minute access is stopped.";
+  }
+  async function renewPremiumMinuteSession() {
+    if (!premiumSessionId) return;
+    try {
+      const data = await invoke("premium-session-renew", { sessionId: premiumSessionId });
+      if (!data.active) {
+        stopPremiumMinuteSession(data.reason === "insufficient_funds" ? "Not enough coins to continue. Premium access ended." : "This Premium live has ended.");
+        if (window.JULiveDisconnect) await window.JULiveDisconnect();
+        showPremiumUnlock(currentStream, null); return;
+      }
+      premiumPeriodEndsAt = data.period_ends_at; updatePremiumMinuteLabel();
+      premiumRenewTimer = window.setTimeout(renewPremiumMinuteSession, 55000);
+    } catch (error) {
+      stopPremiumMinuteSession("Unable to renew Premium access.");
+      if (window.JULiveDisconnect) await window.JULiveDisconnect();
+      status(error.message || "Premium renewal failed.");
+    }
+  }
+  async function startPremiumMinuteSession() {
+    const button = $("premiumMinuteButton"); const label = $("premiumMinuteStatus");
+    if (!currentStreamId || !button) return; button.disabled = true;
+    if (label) label.textContent = "Starting Premium access…";
+    try {
+      const data = await invoke("premium-session-start", { streamId: currentStreamId });
+      if (data.permanentAccess) { if (window.JULiveReconnect) await window.JULiveReconnect(); return; }
+      premiumSessionId = data.session_id; premiumPeriodEndsAt = data.period_ends_at; clearPremiumSessionTimers();
+      updatePremiumMinuteLabel(); premiumSessionTimer = window.setInterval(updatePremiumMinuteLabel, 1000);
+      premiumRenewTimer = window.setTimeout(renewPremiumMinuteSession, 55000);
+      status("99 coins charged. You have one minute of Premium access.");
+      if (window.JULiveReconnect) await window.JULiveReconnect();
+    } catch (error) {
+      if (label) label.textContent = error.message || "Could not start Premium access.";
+      status(error.message || "Could not start Premium access.");
+    } finally { button.disabled = false; }
+  }
+  function ensurePremiumMinuteControls() {
+    const panel = $("giftPanel"); if (!panel || $("premiumMinuteControls")) return;
+    const wrap = document.createElement("div"); wrap.id = "premiumMinuteControls";
+    wrap.style.cssText = "margin-top:12px;padding:14px;border:1px solid rgba(250,204,21,.35);border-radius:14px;background:linear-gradient(135deg,rgba(120,75,20,.22),rgba(20,20,35,.95));";
+    const heading = document.createElement("strong"); heading.textContent = "⏱ Watch Premium · 99 coins / minute";
+    const detail = document.createElement("p"); detail.textContent = "One minute is charged before entry. Another 99 coins is charged to continue."; detail.style.cssText = "font-size:12px;opacity:.8;margin:6px 0 10px;";
+    const button = document.createElement("button"); button.type = "button"; button.id = "premiumMinuteButton"; button.className = "gift-send-button"; button.textContent = "Pay 99 coins & Watch"; button.addEventListener("click", startPremiumMinuteSession);
+    const label = document.createElement("p"); label.id = "premiumMinuteStatus"; label.setAttribute("aria-live", "polite"); label.style.cssText = "font-size:12px;margin:8px 0 0;";
+    wrap.append(heading, detail, button, label); panel.appendChild(wrap);
   }
 
   function ensureGiftControls() {
@@ -356,10 +422,11 @@
     const panel = $("giftPanel");
     if (panel) panel.classList.add("open");
     ensureGiftControls();
+    ensurePremiumMinuteControls();
     renderGifts();
     const label = requiredGift?.name
-      ? "This is Premium. Send " + requiredGift.name + " to unlock access, or ask the streamer for an invitation."
-      : "This is Premium. Send the stream's required gift or ask the streamer for an invitation.";
+      ? "This is Premium. Send " + requiredGift.name + " to unlock access, ask for an invitation, or pay 99 coins per minute."
+      : "This is Premium. Send the required gift, ask for an invitation, or pay 99 coins per minute.";
     status(label);
     if (window.switchPage) window.switchPage("live");
     panel?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -368,6 +435,7 @@
   window.JULiveGifts = {
     setStream,
     showPremiumUnlock,
+    stopPremiumMinuteSession,
     loadWallet,
     loadCatalog,
     getGifts: () => gifts,
