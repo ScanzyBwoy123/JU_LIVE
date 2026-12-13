@@ -1,4 +1,4 @@
-const CACHE_NAME = "ju-live-v10";
+const CACHE_NAME = "ju-live-v11";
 const APP_FILES = [
   "./",
   "./index.html",
