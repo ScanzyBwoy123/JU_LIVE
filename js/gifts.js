@@ -127,7 +127,7 @@
     const style = document.createElement("style");
     style.id = "juGiftTrayStyles";
     style.textContent = `
-      .gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+      .gift-grid{display:flex;flex-flow:row nowrap;gap:10px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;scroll-snap-type:x mandatory;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.gift-grid>.gift{flex:0 0 112px;width:112px;min-width:112px;scroll-snap-align:start}.gift-grid::-webkit-scrollbar{height:5px}.gift-grid::-webkit-scrollbar-thumb{background:rgba(196,181,253,.55);border-radius:99px}
       .gift{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:132px;padding:12px 8px;border:1px solid rgba(255,255,255,.13);border-radius:18px;background:radial-gradient(circle at 50% 15%,rgba(255,255,255,.12),transparent 48%),linear-gradient(155deg,#24213c,#11111d 72%);color:#fff;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
       .gift:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;background:linear-gradient(135deg,transparent 35%,rgba(255,255,255,.18),transparent 65%);transform:translateX(-120%);transition:transform .55s}
       .gift:hover:before,.gift.selected:before{transform:translateX(120%)}.gift:hover{transform:translateY(-3px)}
