@@ -62,6 +62,8 @@
 
   async function loadWallet() {
     try {
+      const { data: authData } = await supabase().auth.getUser();
+      currentUserId = authData?.user?.id || null;
       const data = await invoke("wallet");
       updateBalance(data.wallet?.balance, data.wallet?.earned_balance);
     } catch (_) {
@@ -87,7 +89,8 @@
       button.dataset.giftId = gift.id;
       const icon = document.createElement("span");
       icon.className = "gift-emoji";
-      icon.className = "gift-art";\n      icon.innerHTML = artwork[gift.animation_key] || '<svg viewBox="0 0 64 64"><path d="M8 20h48v36H8z" fill="#8b5cf6"/><path d="M32 20v36M8 32h48" stroke="#fff" stroke-width="4"/></svg>';\n      icon.setAttribute("aria-label", gift.name);
+      icon.className = "gift-art";
+      icon.innerHTML = artwork[gift.animation_key] || '<svg viewBox="0 0 64 64"><path d="M8 20h48v36H8z" fill="#8b5cf6"/><path d="M32 20v36M8 32h48" stroke="#fff" stroke-width="4"/></svg>';\n      icon.setAttribute("aria-label", gift.name);
       const name = document.createElement("span");
       name.className = "gift-name";
       name.textContent = gift.name;
