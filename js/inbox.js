@@ -1008,6 +1008,7 @@ async function showIncomingCall(row) {
 }
 async function checkPendingIncomingCall() {
   if (!me || activeCall || !navigator.onLine) return;
+  try { await callRequest({action:"sync-missed-calls"}); } catch (_) {}
   const cutoff = new Date(Date.now()-30000).toISOString();
   const {data,error} = await inboxClient.schema("ju_live").from("call_sessions")
     .select("*").eq("callee_id",me.id).eq("status","ringing")
