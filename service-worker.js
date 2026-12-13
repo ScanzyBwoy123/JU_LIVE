@@ -1,9 +1,11 @@
-const CACHE_NAME = "ju-live-v4";
+const CACHE_NAME = "ju-live-v5";
 const APP_FILES = [
   "./",
   "./index.html",
   "./inbox.html",
   "./js/inbox.js",
+  "./js/notifications.js",
+  "./js/calls.js",
   "./js/calls.js",
   "./manifest.json"
 ];
