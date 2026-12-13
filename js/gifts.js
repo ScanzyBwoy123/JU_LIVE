@@ -321,8 +321,14 @@
   }
 
   function setStream(stream) {
+    const nextStreamId = stream?.id || null;
+    if (nextStreamId !== currentStreamId) {
+      requiredGiftId = null;
+      selectedGiftId = null;
+      selectedQuantity = 1;
+    }
     currentStream = stream || null;
-    currentStreamId = stream?.id || null;
+    currentStreamId = nextStreamId;
     seenGiftIds.clear();
     if (currentStreamId) subscribeGiftFeed(currentStreamId);
   }
