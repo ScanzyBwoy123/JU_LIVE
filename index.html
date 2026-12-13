@@ -2372,6 +2372,7 @@
       }
 
       document.body.classList.toggle("live-mode", pageName === "live");
+      if (pageName === "live") document.getElementById("live")?.classList.remove("immersive-view");
 
       document
         .querySelectorAll("[data-page]")
