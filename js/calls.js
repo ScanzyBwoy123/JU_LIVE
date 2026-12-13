@@ -74,21 +74,20 @@
       $("globalCallTitle").textContent=call.call_type==="video"?"Video call":"Audio call";
       $("globalCallSubtitle").textContent="Connected";
       const actions=$("globalCallActions");actions.replaceChildren();
-      const add=(label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",fn);actions.append(b);};
+      const add=(label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",fn);actions.append(b);return b;};
       add("Mute",async()=>{const t=tracks.find(x=>x.kind==="audio");if(!t)return;if(t.isMuted){await t.unmute();}else{await t.mute();}});
       if(video){
         add("Camera",async()=>{const t=tracks.find(x=>x.kind==="video");if(t.isMuted)await t.unmute();else await t.mute();});
         let useBackCamera=false;
-        add("Flip camera",async()=>{
+        const flipButton=add("Flip camera",async()=>{
           const t=tracks.find(x=>x.kind==="video");if(!t)return;
-          const button=[...actions.querySelectorAll("button")].find(x=>x.textContent==="Flip camera");
-          if(button)button.disabled=true;
+          flipButton.disabled=true;
           try{
             await t.restartTrack({facingMode:useBackCamera?"user":"environment",width:{ideal:640},height:{ideal:480}});
             useBackCamera=!useBackCamera;
-            if(button)button.textContent=useBackCamera?"Flip to front":"Flip camera";
+            flipButton.textContent=useBackCamera?"Flip to front":"Flip camera";
           }catch(error){notify("Could not switch camera: "+(error?.message||"Camera unavailable."));}
-          finally{if(button)button.disabled=false;}
+          finally{flipButton.disabled=false;}
         });
       }
       add("End call",end,"end");
