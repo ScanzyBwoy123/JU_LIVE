@@ -164,12 +164,10 @@ async function juRefreshAuthBar() {
   if (loginButton) loginButton.style.display = user ? "none" : "inline-flex";
 }
 
-document.addEventListener("DOMContentLoaded", async function () {
-  juGetClient();
-  await juRefreshAuthBar();
-
-
+document.addEventListener("DOMContentLoaded", function () {
   const form = document.getElementById("juAuthForm");
+
+  // Attach immediately so an early tap cannot trigger a native page refresh.
   if (form) {
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -198,6 +196,14 @@ document.addEventListener("DOMContentLoaded", async function () {
         window.location.href = "index.html";
       }
     });
+  }
+
+  // Initialize the session and update the homepage account controls afterwards.
+  try {
+    juGetClient();
+    juRefreshAuthBar().catch(error => juAuthMessage(error.message));
+  } catch (error) {
+    juAuthMessage(error.message);
   }
 });
 
