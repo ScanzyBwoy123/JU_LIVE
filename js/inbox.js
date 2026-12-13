@@ -646,6 +646,12 @@ function handleCallStatusUpdate(updated) {
   activeCall = updated;
   if (updated.status === "accepted" && lastJoinErrorCallId !== updated.id) joinCall(updated).catch(showCallError);
   else if (["rejected","ended","missed"].includes(updated.status)) {
+    if (lastJoinErrorCallId === updated.id) {
+      // Keep the diagnostic visible after the backend ends a failed connection.
+      if (callStatusPollTimer) { clearInterval(callStatusPollTimer); callStatusPollTimer = null; }
+      if (activeCallChannel) { inboxClient.removeChannel(activeCallChannel); activeCallChannel = null; }
+      return;
+    }
     const message = updated.status === "rejected" ? "The call was declined." : updated.status === "missed" ? "The call was missed." : "The call has ended.";
     cleanupCall(message);
   }
@@ -703,7 +709,7 @@ async function showCallError(error) {
   joiningCallId = null;
   setStatus(message,true);
   const actions = [];
-  if (activeCall) actions.push({
+  if (activeCall && !["ended","rejected","missed"].includes(activeCall.status)) actions.push({
     label:"Retry connection",
     className:"accept-call",
     action:() => {
@@ -713,9 +719,12 @@ async function showCallError(error) {
     }
   });
   actions.push({
-    label:"End call",
+    label:"Close",
     className:"end-call",
-    action:() => activeCall ? endCall() : cleanupCall("")
+    action:() => {
+      if (activeCall && !["ended","rejected","missed"].includes(activeCall.status)) endCall();
+      else cleanupCall("");
+    }
   });
   showCallOverlay("Call connection failed",message,actions);
 }
