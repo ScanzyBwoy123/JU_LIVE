@@ -213,7 +213,6 @@
       if (!gifts.length) throw new Error("No active gifts are available yet.");
       const selectedGift = await window.JULiveGifts?.choosePremiumGift?.(gifts);
       if (!selectedGift) return;
-      if (!window.confirm("Switch this same live to Premium? Viewers must send " + selectedGift.name + " (" + selectedGift.coin_cost + " coins) or receive your invitation. Everyone currently watching will be removed.")) return;
       const result = await request("set-premium", { streamId: currentStreamId, premiumGiftId: selectedGift.id });
       if (!result.success) throw new Error("Could not switch this live to Premium.");
       if (button) button.hidden = true;
