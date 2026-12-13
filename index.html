@@ -1420,11 +1420,13 @@
       width: 100%;
       min-width: 0;
       max-width: 100%;
-      overflow-x: auto;
+      overflow-x: scroll;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
+      -webkit-user-select: none;
+      user-select: none;
       overscroll-behavior-x: contain;
-      touch-action: pan-x pan-y;
+      touch-action: pan-x;
       scroll-behavior: auto;
       scroll-snap-type: none;
       scrollbar-width: none;
@@ -1432,6 +1434,11 @@
     }
     .discovery-category-row:active {
       cursor: grabbing;
+    }
+    .discovery-category-chip {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .discovery-category-row::-webkit-scrollbar {
       display: none;
