@@ -133,8 +133,14 @@
     if(error||!data.session?.user)return;
     me=data.session.user;
     presence=client.channel("ju-live-presence",{config:{presence:{key:me.id}}});
-    presence.subscribe(async status=>{
-      if(status==="SUBSCRIBED")await presence.track({user_id:me.id,online:true,last_seen:new Date().toISOString()});
+    await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(new Error("Call presence could not connect. Check your internet connection.")),8000);
+      presence.subscribe(async status=>{
+        if(status==="SUBSCRIBED"){
+          try{await presence.track({user_id:me.id,online:true,last_seen:new Date().toISOString()});clearTimeout(timeout);resolve();}
+          catch(error){clearTimeout(timeout);reject(error);}
+        }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timeout);reject(new Error("Call presence is unavailable right now."));}
+      });
     });
     if(!inboxPage){
       callChannel=client.channel("ju-live-app-incoming-"+me.id)
