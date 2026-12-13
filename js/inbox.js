@@ -763,6 +763,7 @@ async function prepareCallMedia(callType) {
   }
 }
 async function showCallError(error) {
+  stopCallRingtone();
   const message = error?.message || "Check camera, microphone and internet permissions, then try again.";
   lastJoinErrorCallId = activeCall?.id || null;
   if (activeCallRoom) {
