@@ -1,0 +1,155 @@
+"use strict";
+(function () {
+  const URL = "https://eskwphjtiogguhvtktmh.supabase.co";
+  const KEY = "sb_publishable_3Au4wDDzZ8o7DCyax8eF-Q_lxT-kGJs";
+  const client = window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  const $ = id => document.getElementById(id);
+  const inboxPage = Boolean($("inboxShell"));
+  let me = null, presence = null, callChannel = null, statusChannel = null, pollTimer = null;
+  let activeCall = null, room = null, tracks = [], busy = false;
+  const overlay = $("globalCallOverlay");
+  function notify(message) {
+    const toast=$("toast");
+    if(toast){toast.textContent=message;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),3200);}
+  }
+  async function request(body) {
+    const {data,error}=await client.functions.invoke("ju-live-token",{body});
+    if(error){
+      let detail=data?.error||"";
+      try{const response=error.context;if(!detail&&response?.clone){const payload=await response.clone().json();detail=payload.error||payload.message||"";}}catch(_){}
+      throw new Error(detail||error.message||"Call request failed.");
+    }
+    if(data?.error)throw new Error(data.error);
+    return data;
+  }
+  function show(title,subtitle,buttons=[]) {
+    if(!overlay)return;
+    $("globalCallTitle").textContent=title;
+    $("globalCallSubtitle").textContent=subtitle||"";
+    const actions=$("globalCallActions");actions.replaceChildren();
+    buttons.forEach(({label,cls,run})=>{const b=document.createElement("button");b.type="button";b.className=cls||"";b.textContent=label;b.addEventListener("click",run);actions.append(b);});
+    overlay.classList.add("show");
+  }
+  function clearMedia(){
+    if(room){try{room.removeAllListeners();room.disconnect();}catch(_){}room=null;}
+    tracks.forEach(t=>{try{t.stop();}catch(_){}});tracks=[];
+    const media=$("globalCallMedia");if(media){media.replaceChildren();const p=document.createElement("div");p.className="global-call-wait";p.textContent="Connecting securely…";media.append(p);}
+  }
+  function close(message){
+    clearMedia();activeCall=null;busy=false;
+    if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+    if(statusChannel){client.removeChannel(statusChannel);statusChannel=null;}
+    overlay?.classList.remove("show");
+    if(message)notify(message);
+  }
+  async function profileName(id){
+    const {data}=await client.schema("ju_live").from("profiles").select("display_name,username").eq("user_id",id).maybeSingle();
+    return data?.display_name||data?.username||"JU-LIVE user";
+  }
+  async function prepare(type){
+    if(!window.LivekitClient)throw new Error("Calling service is still loading. Refresh JU-LIVE.");
+    tracks.forEach(t=>{try{t.stop();}catch(_){}});tracks=[];
+    const audio=await LivekitClient.createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});
+    tracks.push(audio);
+    if(type==="video")tracks.push(await LivekitClient.createLocalVideoTrack({facingMode:"user",resolution:{width:640,height:480}}));
+  }
+  async function connect(call){
+    if(busy)return;busy=true;
+    try{
+      if(!tracks.some(t=>t.kind==="audio"))await prepare(call.call_type);
+      const data=await request({action:"call-token",callId:call.id});
+      const r=new LivekitClient.Room({adaptiveStream:true,dynacast:true});room=r;
+      r.on(LivekitClient.RoomEvent.TrackSubscribed,track=>{
+        const el=track.attach();el.autoplay=true;
+        if(el instanceof HTMLVideoElement){el.playsInline=true;el.className="global-call-remote";}
+        $("globalCallMedia").append(el);$("globalCallMedia").querySelector(".global-call-wait")?.remove();el.play?.().catch(()=>{});
+      });
+      r.on(LivekitClient.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
+      r.on(LivekitClient.RoomEvent.Disconnected,()=>{if(room===r)close("Call disconnected.");});
+      await r.prepareConnection(data.serverUrl,data.token);
+      await r.connect(data.serverUrl,data.token);
+      for(const track of tracks)await r.localParticipant.publishTrack(track);
+      const video=tracks.find(t=>t.kind==="video");
+      if(video){const el=video.attach();el.className="global-call-local";el.muted=true;el.playsInline=true;$("globalCallMedia").append(el);el.play().catch(()=>{});}
+      $("globalCallTitle").textContent=call.call_type==="video"?"Video call":"Audio call";
+      $("globalCallSubtitle").textContent="Connected";
+      const actions=$("globalCallActions");actions.replaceChildren();
+      const add=(label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",fn);actions.append(b);};
+      add("Mute",async()=>{const t=tracks.find(x=>x.kind==="audio");if(!t)return;if(t.isMuted){await t.unmute();}else{await t.mute();}});
+      if(video)add("Camera",async()=>{const t=tracks.find(x=>x.kind==="video");if(t.isMuted)await t.unmute();else await t.mute();});
+      add("End call",end,"end");
+    }catch(error){clearMedia();show("Call connection failed",error.message,[{label:"Close",cls:"end",run:()=>close("")}]);}
+    finally{busy=false;}
+  }
+  async function accept(){
+    if(!activeCall||activeCall.status!=="ringing")return;
+    const call=activeCall;busy=true;
+    show("Joining call…","Preparing your microphone and camera.",[]);
+    try{
+      await prepare(call.call_type);
+      await request({action:"respond-call",callId:call.id,decision:"accept"});
+      activeCall={...call,status:"accepted"};
+      await connect(activeCall);
+    }catch(error){show("Could not join call",error.message,[{label:"Close",cls:"end",run:()=>end()}]);}
+    finally{busy=false;}
+  }
+  async function decline(){
+    if(!activeCall)return;
+    const id=activeCall.id;
+    try{await request({action:"respond-call",callId:id,decision:"reject"});}catch(error){notify(error.message);}
+    close("Call declined.");
+  }
+  async function end(){
+    if(!activeCall){close("");return;}
+    const id=activeCall.id;
+    try{await request({action:"respond-call",callId:id,decision:"end"});}catch(error){notify(error.message);}
+    close("Call ended.");
+  }
+  function watch(call){
+    if(statusChannel)client.removeChannel(statusChannel);
+    statusChannel=client.channel("ju-live-app-call-"+call.id).on("postgres_changes",{event:"UPDATE",schema:"ju_live",table:"call_sessions",filter:"id=eq."+call.id},payload=>{
+      const updated=payload.new;
+      if(updated.status==="accepted"&&activeCall?.status==="ringing"){activeCall=updated;connect(updated);}
+      if(["rejected","missed","ended"].includes(updated.status))close(updated.status==="rejected"?"Call declined.":updated.status==="missed"?"No answer.":"Call ended.");
+    }).subscribe();
+    pollTimer=setInterval(async()=>{
+      if(!activeCall)return;
+      const {data}=await client.schema("ju_live").from("call_sessions").select("*").eq("id",call.id).maybeSingle();
+      if(data&&["rejected","missed","ended"].includes(data.status))close(data.status==="rejected"?"Call declined.":data.status==="missed"?"No answer.":"Call ended.");
+      else if(data?.status==="accepted"&&activeCall.status==="ringing"){activeCall=data;connect(data);}
+    },2500);
+  }
+  async function receive(row){
+    if(activeCall||row.status!=="ringing")return;
+    activeCall=row;
+    let name="JU-LIVE user";try{name=await profileName(row.caller_id);}catch(_){}
+    show(row.call_type==="video"?"Incoming video call":"Incoming audio call","Call from "+name,[
+      {label:"Decline",cls:"decline",run:decline},{label:"Accept",cls:"accept",run:accept}
+    ]);
+    watch(row);
+  }
+  async function init(){
+    const {data,error}=await client.auth.getSession();
+    if(error||!data.session?.user)return;
+    me=data.session.user;
+    presence=client.channel("ju-live-presence",{config:{presence:{key:me.id}}});
+    presence.subscribe(async status=>{
+      if(status==="SUBSCRIBED")await presence.track({user_id:me.id,online:true,last_seen:new Date().toISOString()});
+    });
+    if(!inboxPage){
+      callChannel=client.channel("ju-live-app-incoming-"+me.id)
+        .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},payload=>receive(payload.new))
+        .subscribe();
+    }
+  }
+  window.JULiveCalls={
+    ready:init(),
+    isOnline(userId){
+      if(!presence)return false;
+      const state=presence.presenceState();
+      return Boolean(state[userId]?.length);
+    }
+  };
+  window.addEventListener("beforeunload",()=>{if(presence)presence.untrack();});
+  init().catch(error=>console.warn("JU-LIVE calls:",error));
+})();
