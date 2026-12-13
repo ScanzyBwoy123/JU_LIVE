@@ -791,29 +791,9 @@ async function showCallError(error) {
 async function startCall(callType) {
   if (!currentConversation || activeCall) return;
   lastJoinErrorCallId = null;
+  showCallOverlay(callType === "video" ? "Starting video call…" : "Starting audio call…",
+    "Calling "+(currentPerson?.display_name || currentPerson?.username || "your contact")+".",[]);
   try {
-    await window.JULiveCalls?.ready;
-    const recipientId = getOtherId(currentConversation);
-    if (!window.JULiveCalls?.isOnline(recipientId)) {
-      const {error:missedError} = await inboxClient.schema("ju_live").rpc("record_missed_call",{
-        p_conversation_id:currentConversation.id,
-        p_call_type:callType
-      });
-      if (missedError) {
-        setStatus("User is offline, but the missed call could not be saved. Apply database/missed-call-notifications.sql in Supabase first.",true);
-        return;
-      }
-      setStatus("User is offline. Your missed call has been saved and they will be notified.",true);
-      return;
-    }
-  } catch (_) {
-    setStatus("Could not check whether the user is online. Check your connection and try again.",true);
-    return;
-  }
-  showCallOverlay(callType === "video" ? "Preparing video call…" : "Preparing audio call…",
-    "Allow JU-LIVE to use your camera and microphone.",[]);
-  try {
-    await prepareCallMedia(callType);
     const data = await callRequest({action:"start-call",conversationId:currentConversation.id,callType});
     activeCall = data.call;
     startCallRingtone();
@@ -828,8 +808,8 @@ async function startCall(callType) {
       const {data:latestCall} = await inboxClient.schema("ju_live").from("call_sessions")
         .select("status").eq("id",data.call.id).maybeSingle();
       if (latestCall?.status !== "ringing") return;
-      try { await callRequest({action:"respond-call",callId:data.call.id,decision:"end"}); } catch (_) {}
-      cleanupCall("No answer.");
+      try { await callRequest({action:"respond-call",callId:data.call.id,decision:"missed"}); } catch (_) {}
+      cleanupCall("No answer. Call recorded as missed.");
     },30000);
   } catch (error) { await showCallError(error); }
 }
@@ -1013,22 +993,35 @@ function cleanupCall(message) {
   hideCallOverlay();
   if (message) setStatus(message);
 }
+async function showIncomingCall(row) {
+  if (!row || activeCall || row.status !== "ringing") return;
+  activeCall = row;
+  startCallRingtone();
+  try { await loadProfiles([row.caller_id]); } catch (_) {}
+  const caller = profilesById.get(row.caller_id);
+  const callerName = caller?.display_name || caller?.username || "JU-LIVE user";
+  showCallOverlay(row.call_type === "video" ? "Incoming video call" : "Incoming audio call","Call from "+callerName+".", [
+    {label:"Decline",className:"decline-call",action:declineIncomingCall},
+    {label:"Accept",className:"accept-call",action:acceptIncomingCall}
+  ]);
+  watchActiveCall(row.id);
+}
+async function checkPendingIncomingCall() {
+  if (!me || activeCall || !navigator.onLine) return;
+  const cutoff = new Date(Date.now()-30000).toISOString();
+  const {data,error} = await inboxClient.schema("ju_live").from("call_sessions")
+    .select("*").eq("callee_id",me.id).eq("status","ringing")
+    .gte("created_at",cutoff).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if (!error && data) await showIncomingCall(data);
+}
 function listenForIncomingCalls() {
   if (incomingCallChannel) inboxClient.removeChannel(incomingCallChannel);
   incomingCallChannel = inboxClient.channel("ju-live-incoming-calls-"+me.id)
-    .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},async payload => {
-      if (activeCall || payload.new.status !== "ringing") return;
-      activeCall = payload.new;
-      startCallRingtone();
-      try { await loadProfiles([payload.new.caller_id]); } catch (_) {}
-      const caller = profilesById.get(payload.new.caller_id);
-      const callerName = caller?.display_name || caller?.username || "JU-LIVE user";
-      showCallOverlay(payload.new.call_type === "video" ? "Incoming video call" : "Incoming audio call","Call from "+callerName, [
-        {label:"Decline",className:"decline-call",action:declineIncomingCall},
-        {label:"Accept",className:"accept-call",action:acceptIncomingCall}
-      ]);
-      watchActiveCall(payload.new.id);
-    }).subscribe();
+    .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},payload => showIncomingCall(payload.new))
+    .subscribe();
+  checkPendingIncomingCall();
+  window.addEventListener("online",checkPendingIncomingCall);
+  document.addEventListener("visibilitychange",() => { if (!document.hidden) checkPendingIncomingCall(); });
 }
 $("audioCallButton").addEventListener("click",() => startCall("audio"));
 $("videoCallButton").addEventListener("click",() => startCall("video"));
