@@ -198,7 +198,8 @@
         showPremiumUnlock(currentStream, null); return;
       }
       premiumPeriodEndsAt = data.period_ends_at; updatePremiumMinuteLabel();
-      premiumRenewTimer = window.setTimeout(renewPremiumMinuteSession, 55000);
+      const renewIn = Math.max(1000, new Date(premiumPeriodEndsAt).getTime() - Date.now() - 5000);
+      premiumRenewTimer = window.setTimeout(renewPremiumMinuteSession, renewIn);
     } catch (error) {
       stopPremiumMinuteSession("Unable to renew Premium access.");
       if (window.JULiveDisconnect) await window.JULiveDisconnect();
