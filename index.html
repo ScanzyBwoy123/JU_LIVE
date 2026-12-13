@@ -1265,10 +1265,10 @@
     #live .chat-input input { background:rgba(10,10,15,.58); border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:12px 15px; backdrop-filter:blur(12px); }
     #live .send-btn { border-radius:999px; padding:0 16px; }
     #live .gift-panel { display:none !important; }
-    #live .gift-panel.open { display:block !important; }
+    #live .gift-panel.open { display:block !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; }
     #live #giftButton { position:fixed; z-index:1702; left:14px; bottom:18px; width:48px; height:48px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(18,18,30,.92); box-shadow:0 6px 22px rgba(0,0,0,.45); }
     #live .gift-panel { position:fixed; z-index:1701; left:12px; right:12px; bottom:78px; width:auto; max-width:720px; max-height:44vh; margin:0 auto; padding:14px; overflow-y:auto; overscroll-behavior:contain; border:1px solid rgba(255,255,255,.2); border-radius:20px; background:rgba(13,13,23,.97); box-shadow:0 16px 48px rgba(0,0,0,.55); }
-    #live .gift-grid { display:flex; flex-flow:row nowrap; gap:10px; overflow-x:auto; overflow-y:hidden; padding:4px 2px 12px; scroll-snap-type:x mandatory; scrollbar-width:thin; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; touch-action:pan-x pan-y; }
+    #live .gift-grid { min-height:132px; display:flex; flex-flow:row nowrap; gap:10px; overflow-x:auto; overflow-y:hidden; padding:4px 2px 12px; scroll-snap-type:x mandatory; scrollbar-width:thin; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; touch-action:pan-x pan-y; }
     #live .gift-grid > .gift { flex:0 0 108px; width:108px; min-width:108px; scroll-snap-align:start; }
     #live .gift-grid::-webkit-scrollbar { height:5px; }
     #live .gift-grid::-webkit-scrollbar-thumb { background:rgba(196,181,253,.55); border-radius:99px; }
@@ -2500,35 +2500,25 @@
      * ==========================================
      */
 
-    function showGiftPanel() {
-
-      const panel =
-        document.getElementById("giftPanel");
-
-
-      if (!panel) {
-        return;
+    function toggleGiftPanel(event) {
+      event?.preventDefault();
+      event?.stopPropagation();
+      const panel = document.getElementById("giftPanel");
+      if (!panel) return;
+      const opening = !panel.classList.contains("open");
+      panel.classList.toggle("open", opening);
+      const button = document.getElementById("giftButton");
+      button?.setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        window.JULiveGifts?.loadCatalog();
+        window.JULiveGifts?.loadWallet();
       }
-
-      panel.classList.add("open");
-      panel.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
     }
 
-
-    const giftButton =
-      document.getElementById("giftButton");
-
-
-    if (giftButton) {
-
-      giftButton.addEventListener(
-        "click",
-        showGiftPanel
-      );
-
+    const giftButton = document.getElementById("giftButton");
+    if (giftButton && !giftButton.dataset.toggleBound) {
+      giftButton.dataset.toggleBound = "true";
+      giftButton.addEventListener("click", toggleGiftPanel);
     }
 
 
@@ -2989,34 +2979,62 @@
     const liveStage = document.querySelector("#live .video-stage");
     if (liveStage && !liveStage.dataset.reactionGestureBound) {
       liveStage.dataset.reactionGestureBound = "true";
-      let pointerStart = null;
-      let holdTimer = null;
-      const stopHeartHold = () => {
-        if (holdTimer) clearInterval(holdTimer);
-        holdTimer = null;
-        pointerStart = null;
+      let firstTap = null;
+      let firstTapTimer = null;
+      let activePointer = null;
+      const clearFirstTap = () => {
+        firstTap = null;
+        if (firstTapTimer) clearTimeout(firstTapTimer);
+        firstTapTimer = null;
       };
+      const isControlArea = target => !!target.closest(
+        "button,a,input,textarea,select,.chat-panel,.gift-panel,.gift-picker-backdrop,.live-creator-header,.stage-title,.live-stage-controls"
+      );
       liveStage.addEventListener("pointerdown", event => {
-        if (event.target.closest("button,.chat-panel,input,textarea,.live-creator-header,.stage-title,.live-stage-controls")) {
-          stopHeartHold();
+        if (isControlArea(event.target)) {
+          activePointer = null;
           return;
         }
-        const rect = liveStage.getBoundingClientRect();
-        pointerStart = {
-          x:event.clientX - rect.left,
-          y:event.clientY - rect.top,
-          id:event.pointerId
+        activePointer = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          target: event.target
         };
-        if (window.JULiveReact) window.JULiveReact(pointerStart.x,pointerStart.y);
-        holdTimer = setInterval(() => {
-          if (pointerStart && window.JULiveReact) window.JULiveReact(pointerStart.x,pointerStart.y);
-        },145);
-      }, { passive:true });
+      }, { passive: true });
       liveStage.addEventListener("pointerup", event => {
-        if (pointerStart && pointerStart.id === event.pointerId) stopHeartHold();
-      }, { passive:true });
-      liveStage.addEventListener("pointercancel", stopHeartHold, { passive:true });
-      liveStage.addEventListener("pointerleave", stopHeartHold, { passive:true });
+        if (!activePointer || activePointer.id !== event.pointerId) return;
+        const tap = activePointer;
+        activePointer = null;
+        if (isControlArea(event.target) || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 24) {
+          clearFirstTap();
+          return;
+        }
+        const now = Date.now();
+        if (firstTap && now - firstTap.time <= 330 &&
+            Math.hypot(event.clientX - firstTap.x, event.clientY - firstTap.y) <= 72) {
+          const rect = liveStage.getBoundingClientRect();
+          const x = event.clientX - rect.left;
+          const y = event.clientY - rect.top;
+          clearFirstTap();
+          if (window.JULiveReact) window.JULiveReact(x, y);
+          return;
+        }
+        clearFirstTap();
+        firstTap = {
+          time: now,
+          x: event.clientX,
+          y: event.clientY
+        };
+        firstTapTimer = setTimeout(clearFirstTap, 360);
+      }, { passive: true });
+      liveStage.addEventListener("pointercancel", () => {
+        activePointer = null;
+        clearFirstTap();
+      }, { passive: true });
+      liveStage.addEventListener("pointerleave", () => {
+        activePointer = null;
+      }, { passive: true });
     }
 
     const shareButton =
@@ -3274,7 +3292,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=5"></script>
-  <script src="js/gifts.js?v=5"></script>
+  <script src="js/gifts.js?v=6"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script src="js/livekit.js?v=28"></script>
   <script src="js/discovery.js?v=2"></script>
