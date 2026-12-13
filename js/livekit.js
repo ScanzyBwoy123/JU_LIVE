@@ -47,9 +47,13 @@
       body: { action, ...payload }
     });
     if (error || data?.error) {
-      const failure = new Error(data?.error || error.message || "Streaming request failed.");
-      failure.code = data?.code || null;
-      failure.requiredGift = data?.requiredGift || null;
+      let details = data || {};
+      if (error?.context?.json) {
+        try { details = await error.context.json(); } catch (_) {}
+      }
+      const failure = new Error(details?.error || data?.error || error?.message || "Streaming request failed.");
+      failure.code = details?.code || data?.code || null;
+      failure.requiredGift = details?.requiredGift || data?.requiredGift || null;
       throw failure;
     }
     if (data?.error) throw new Error(data.error);
