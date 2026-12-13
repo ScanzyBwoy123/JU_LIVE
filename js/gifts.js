@@ -2,7 +2,19 @@
 
 (function () {
   const $ = (id) => document.getElementById(id);
-  let gifts = [];
+  const fallbackGifts = [
+    { id: "dced8ef7-6f23-4e5d-ab43-8f769091b9ad", name: "Rose", coin_cost: 10, symbol: "🌹", animation_key: "petal" },
+    { id: "79bb1406-eb40-4648-92ab-4d561a78f165", name: "Heartbeat", coin_cost: 25, symbol: "💗", animation_key: "pulse" },
+    { id: "e7e02222-1e11-452a-9ff1-5267839eddff", name: "Starlight", coin_cost: 50, symbol: "✨", animation_key: "spark" },
+    { id: "147d9814-5223-4695-b079-ddf8a37e857b", name: "Flame", coin_cost: 100, symbol: "🔥", animation_key: "flame" },
+    { id: "c85bcefe-c73c-419f-97a5-1b372aefe3a6", name: "Crystal", coin_cost: 250, symbol: "💎", animation_key: "crystal" },
+    { id: "8e1c3eee-f4c4-40a5-a657-eaba087aaa9e", name: "Crown", coin_cost: 500, symbol: "👑", animation_key: "crown" },
+    { id: "a12cd0cb-06fc-4a78-baa7-b60c69c2d7a0", name: "Phoenix", coin_cost: 1000, symbol: "🪽", animation_key: "phoenix" },
+    { id: "5a13f071-4e0e-4494-b493-a5aa0add25af", name: "Celestial", coin_cost: 2500, symbol: "🌙", animation_key: "orbit" },
+    { id: "244c6d42-3f3e-455d-a30e-36a3491f306d", name: "Royal Lion", coin_cost: 5000, symbol: "🦁", animation_key: "lion" },
+    { id: "826a0810-d4fa-4ef4-8a6f-1c29c1c525e9", name: "Universe", coin_cost: 10000, symbol: "🌌", animation_key: "universe" }
+  ];
+  let gifts = fallbackGifts.slice();
   let currentStreamId = null;
   let currentStream = null;
   let selectedGiftId = null;
@@ -388,13 +400,18 @@
   }
 
   async function loadCatalog() {
+    if (!gifts.length) gifts = fallbackGifts.slice();
+    renderGifts();
     try {
       const data = await invoke("gift-catalog");
-      gifts = data.gifts || [];
+      if (Array.isArray(data.gifts) && data.gifts.length) gifts = data.gifts;
+      else if (!gifts.length) gifts = fallbackGifts.slice();
+      if (!selectedGiftId && gifts.length) selectedGiftId = gifts[0].id;
       renderGifts();
     } catch (error) {
-      const grid = $("giftGrid");
-      if (grid) grid.textContent = error.message || "Sign in to load gifts.";
+      if (!gifts.length) gifts = fallbackGifts.slice();
+      renderGifts();
+      status("Showing the gift catalogue. Sign in to send gifts.");
     }
   }
 
