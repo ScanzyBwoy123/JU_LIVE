@@ -11,7 +11,7 @@
 <label for="juPassword">Password</label><input id="juPassword" type="password" autocomplete="current-password" minlength="8" required>
 <button type="submit">Sign in</button></form><div id="authMessage" role="status" aria-live="polite"></div>
 <div class="switch"><span id="switchText">New to JU-LIVE?</span><a href="#" id="switchMode">Create account</a></div><a class="back" href="index.html">← Back to JU-LIVE</a></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/auth.js?v=5"></script>
 <script>
 const form=document.getElementById("juAuthForm"),nameField=document.getElementById("nameField"),intro=document.getElementById("pageIntro"),submit=form.querySelector('[type="submit"]'),switchText=document.getElementById("switchText"),switchMode=document.getElementById("switchMode");
 switchMode.addEventListener("click",e=>{e.preventDefault();const registering=form.dataset.mode!=="register";form.dataset.mode=registering?"register":"login";nameField.hidden=!registering;document.getElementById("juName").required=registering;document.getElementById("juPassword").autocomplete=registering?"new-password":"current-password";submit.textContent=registering?"Create account":"Sign in";intro.textContent=registering?"Create your JU-LIVE account. Use an email address you can access.":"Sign in to watch live creators and join the community.";switchText.textContent=registering?"Already have an account?":"New to JU-LIVE?";switchMode.textContent=registering?"Sign in":"Create account";document.getElementById("authMessage").textContent="";});
