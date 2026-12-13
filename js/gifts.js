@@ -116,6 +116,7 @@
     const burst = document.createElement("div");
     burst.className = "gift-send-burst";
     const icon = document.createElement("div");
+    icon.className = "gift-art";
     icon.innerHTML = artwork[gift.animation_key] || '<svg viewBox="0 0 64 64"><path d="M8 20h48v36H8z" fill="#8b5cf6"/><path d="M32 20v36M8 32h48" stroke="#fff" stroke-width="4"/></svg>';
     const label = document.createElement("span");
     label.textContent = (quantity > 1 ? quantity + " × " : "") + gift.name;
