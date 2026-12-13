@@ -28,6 +28,51 @@ let callStatusPollTimer = null;
 let callNoAnswerTimer = null;
 let lastJoinErrorCallId = null;
 
+let callToneContext = null, callToneTimer = null, callToneNodes = [];
+function unlockCallAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    if (!callToneContext) callToneContext = new AudioContextClass();
+    if (callToneContext.state === "suspended") callToneContext.resume().catch(() => {});
+  } catch (_) {}
+}
+function stopCallRingtone() {
+  if (callToneTimer) { clearInterval(callToneTimer); callToneTimer = null; }
+  callToneNodes.forEach(node => { try { node.stop(); } catch (_) {} });
+  callToneNodes = [];
+}
+function playCallRingBurst() {
+  if (!callToneContext || callToneContext.state !== "running") return;
+  const now = callToneContext.currentTime;
+  const gain = callToneContext.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.035);
+  gain.gain.setValueAtTime(0.055, now + 0.48);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+  gain.connect(callToneContext.destination);
+  [440, 480].forEach(frequency => {
+    const oscillator = callToneContext.createOscillator();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    oscillator.connect(gain);
+    oscillator.start(now);
+    oscillator.stop(now + 0.66);
+    callToneNodes.push(oscillator);
+  });
+  setTimeout(() => { callToneNodes = callToneNodes.filter(node => node.context !== callToneContext || node.state !== "finished"); }, 700);
+}
+function startCallRingtone() {
+  stopCallRingtone();
+  unlockCallAudio();
+  if (!callToneContext || callToneContext.state !== "running") return;
+  playCallRingBurst();
+  callToneTimer = setInterval(playCallRingBurst, 1800);
+}
+document.addEventListener("pointerdown", unlockCallAudio, {once:true,capture:true});
+document.addEventListener("touchend", unlockCallAudio, {once:true,capture:true});
+document.addEventListener("keydown", unlockCallAudio, {once:true,capture:true});
+
 function setStatus(message, error = false) {
   statusLine.textContent = message || "";
   statusLine.style.color = error ? "#ff8aa8" : "#a4a4b5";
@@ -658,6 +703,7 @@ async function callRequest(payload) {
 function handleCallStatusUpdate(updated) {
   if (!updated || activeCall?.id !== updated.id) return;
   activeCall = updated;
+  if (updated.status !== "ringing") stopCallRingtone();
   if (updated.status === "accepted" && lastJoinErrorCallId !== updated.id) joinCall(updated).catch(showCallError);
   else if (["rejected","ended","missed"].includes(updated.status)) {
     if (lastJoinErrorCallId === updated.id) {
@@ -770,6 +816,7 @@ async function startCall(callType) {
     await prepareCallMedia(callType);
     const data = await callRequest({action:"start-call",conversationId:currentConversation.id,callType});
     activeCall = data.call;
+    startCallRingtone();
     showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…",
       "Calling "+(currentPerson?.display_name || currentPerson?.username || "your contact")+".",[
         {label:"End call",className:"end-call",action:endCall}
@@ -950,6 +997,7 @@ async function endCall() {
   cleanupCall("Call ended.");
 }
 function cleanupCall(message) {
+  stopCallRingtone();
   if (callNoAnswerTimer) { clearTimeout(callNoAnswerTimer); callNoAnswerTimer = null; }
   if (activeCallRoom) {
     try { activeCallRoom.removeAllListeners(); activeCallRoom.disconnect(); } catch (_) {}
@@ -971,6 +1019,7 @@ function listenForIncomingCalls() {
     .on("postgres_changes",{event:"INSERT",schema:"ju_live",table:"call_sessions",filter:"callee_id=eq."+me.id},async payload => {
       if (activeCall || payload.new.status !== "ringing") return;
       activeCall = payload.new;
+      startCallRingtone();
       try { await loadProfiles([payload.new.caller_id]); } catch (_) {}
       const caller = profilesById.get(payload.new.caller_id);
       const callerName = caller?.display_name || caller?.username || "JU-LIVE user";
