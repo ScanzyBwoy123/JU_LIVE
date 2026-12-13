@@ -1398,6 +1398,51 @@
     .discovery-category-row{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}.discovery-category-chip{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;padding:9px 13px;background:var(--panel-2);color:#c7c7d2;font-size:12px;font-weight:700}.discovery-category-chip.active{border-color:var(--pink);background:rgba(255,45,120,.16);color:#fff}
     .discovery-selection-note{color:var(--muted);font-size:11px}.discovery-stream-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.discovery-stream-meta span{font-size:10px;color:#d7c7ff;background:rgba(124,58,237,.17);padding:4px 7px;border-radius:999px}
     @media(max-width:700px){.discovery-toolbar{padding:13px;margin-bottom:19px}.discovery-country-list{grid-template-columns:1fr 1fr}.discovery-toolbar-head{align-items:flex-start;flex-direction:column}}
+  
+    /* Keep horizontal discovery scrolling inside the filter strip on phones. */
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    .app, main, .page, #discover, .discovery-toolbar {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .discovery-toolbar {
+      width: 100%;
+      overflow: hidden;
+    }
+    .discovery-category-row {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex-wrap: nowrap;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x;
+      scrollbar-width: none;
+    }
+    .discovery-category-row::-webkit-scrollbar {
+      display: none;
+    }
+    .discovery-category-chip {
+      flex: 0 0 auto;
+    }
+    @media (max-width: 700px) {
+      main, #discover, .discovery-toolbar {
+        min-width: 0;
+        width: 100%;
+      }
+      .discovery-toolbar {
+        padding-left: 13px;
+        padding-right: 13px;
+      }
+    }
+
   </style>
 </head>
 
