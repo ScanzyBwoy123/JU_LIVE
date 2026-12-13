@@ -213,8 +213,8 @@
       if (!gifts.length) throw new Error("No active gifts are available yet.");
       const choices = gifts.map((gift, index) =>
         (index + 1) + ". " + gift.name + " — " + Number(gift.coin_cost).toLocaleString() + " coins"
-      ).join("\\n");
-      const answer = window.prompt("Choose the exact gift viewers must send to unlock Premium:\\n\\n" + choices + "\\n\\nEnter the gift number:");
+      ).join("\n");
+      const answer = window.prompt("Choose the exact gift viewers must send to unlock Premium:\n\n" + choices + "\\n\\nEnter the gift number:");
       if (answer === null) return;
       const index = Number(answer) - 1;
       if (!Number.isInteger(index) || index < 0 || index >= gifts.length) throw new Error("Choose a valid gift number.");
@@ -437,7 +437,7 @@
       closeLiveChat();
       currentStreamId = stream.id;
       currentStreamData = stream;
-      window.JULiveGifts?.setStream(stream);\n      currentStreamData = stream;\n      window.JULiveGifts?.setStream(stream);
+      window.JULiveGifts?.setStream(stream);
       currentFeedIndex = liveStreams.findIndex(item => item.id === stream.id);
       isHost = false;
       isPaused = false;
