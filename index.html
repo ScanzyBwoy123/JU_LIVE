@@ -839,6 +839,17 @@
        WALLET
     ========================= */
 
+    .gift-panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+    .gift-balance { color:var(--gold); font-weight:800; white-space:nowrap; }
+    .gift-loading,.gift-status { color:var(--muted); font-size:13px; padding:8px 0; }
+    .gift { min-height:106px; position:relative; overflow:hidden; }
+    .gift.selected { border-color:var(--gold); background:rgba(245,185,66,.12); box-shadow:0 0 0 1px rgba(245,185,66,.2); }
+    .gift-emoji { filter:drop-shadow(0 5px 10px rgba(255,255,255,.18)); }
+    .gift-send-overlay { position:absolute; inset:0; z-index:15; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+    .gift-send-burst { text-align:center; font-size:clamp(54px,10vw,92px); filter:drop-shadow(0 10px 30px rgba(245,185,66,.45)); animation:juGiftBurst 2.1s ease-out forwards; }
+    .gift-send-burst span { display:block; font-size:14px; font-weight:900; letter-spacing:.08em; color:#fff; text-shadow:0 2px 12px #000; }
+    @keyframes juGiftBurst { 0%{opacity:0;transform:translateY(55px) scale(.25) rotate(-12deg)} 18%{opacity:1;transform:translateY(0) scale(1.15) rotate(5deg)} 35%{transform:scale(1)} 100%{opacity:0;transform:translateY(-110px) scale(.72)} }
+
     .wallet-page {
       max-width: 950px;
     }
@@ -1460,11 +1471,11 @@
         <div class="wallet-mini">
 
           <small>
-            Your Demo Wallet
+            Your Wallet
           </small>
 
           <strong>
-            <span id="sideCoins">1,250</span> 🪙
+            <span id="sideCoins">0</span> 🪙
           </strong>
 
         </div>
@@ -1709,152 +1720,15 @@
             </div>
 
 
-            <!-- GIFTS -->
-
-            <div
-              class="gift-panel"
-              id="giftPanel"
-            >
-
-              <h3>
-                🎁 Send a Gift
-              </h3>
-
-
-              <p>
-
-                You have
-
-                <strong>
-                  <span id="giftCoins">
-                    1,250
-                  </span>
-
-                  🪙
-                </strong>
-
-                demo coins.
-
-              </p>
-
-
-              <div class="gift-grid">
-
-                <button
-                  class="gift"
-                  data-gift-name="Rose"
-                  data-gift-price="10"
-                  data-gift-emoji="🌹"
-                >
-
-                  <span class="gift-emoji">
-                    🌹
-                  </span>
-
-                  <span class="gift-name">
-                    Rose
-                  </span>
-
-                  <span class="gift-price">
-                    10 🪙
-                  </span>
-
-                </button>
-
-
-                <button
-                  class="gift"
-                  data-gift-name="Star"
-                  data-gift-price="50"
-                  data-gift-emoji="⭐"
-                >
-
-                  <span class="gift-emoji">
-                    ⭐
-                  </span>
-
-                  <span class="gift-name">
-                    Star
-                  </span>
-
-                  <span class="gift-price">
-                    50 🪙
-                  </span>
-
-                </button>
-
-
-                <button
-                  class="gift"
-                  data-gift-name="Fire"
-                  data-gift-price="100"
-                  data-gift-emoji="🔥"
-                >
-
-                  <span class="gift-emoji">
-                    🔥
-                  </span>
-
-                  <span class="gift-name">
-                    Fire
-                  </span>
-
-                  <span class="gift-price">
-                    100 🪙
-                  </span>
-
-                </button>
-
-
-                <button
-                  class="gift"
-                  data-gift-name="Diamond"
-                  data-gift-price="500"
-                  data-gift-emoji="💎"
-                >
-
-                  <span class="gift-emoji">
-                    💎
-                  </span>
-
-                  <span class="gift-name">
-                    Diamond
-                  </span>
-
-                  <span class="gift-price">
-                    500 🪙
-                  </span>
-
-                </button>
-
-
-                <button
-                  class="gift"
-                  data-gift-name="Crown"
-                  data-gift-price="1000"
-                  data-gift-emoji="👑"
-                >
-
-                  <span class="gift-emoji">
-                    👑
-                  </span>
-
-                  <span class="gift-name">
-                    Crown
-                  </span>
-
-                  <span class="gift-price">
-                    1,000 🪙
-                  </span>
-
-                </button>
-
+            <!-- LIVE GIFTS -->
+            <div class="gift-panel" id="giftPanel">
+              <div class="gift-panel-head">
+                <div><h3>🎁 JU-LIVE Gifts</h3><p>Choose a gift to support the streamer.</p></div>
+                <div class="gift-balance"><span id="giftCoins">0</span> 🪙</div>
               </div>
-
+              <div class="gift-grid" id="giftGrid"><div class="gift-loading">Loading JU-LIVE gifts…</div></div>
+              <p class="gift-status" id="giftStatus" aria-live="polite"></p>
             </div>
-
-          </div>
-
 
           <!-- CHAT -->
 
@@ -2028,7 +1902,7 @@
             </h3>
 
             <p>
-              Manage your Scanzy Live demo coins
+              Manage your JU-LIVE coins
             </p>
 
           </div>
@@ -2055,7 +1929,7 @@
 
 
           <p>
-            These are demo virtual coins.
+            Coins are credited after a verified purchase.
             They have no real monetary value.
           </p>
 
@@ -2064,7 +1938,7 @@
 
             <button
               class="primary-btn"
-              id="addCoinsButton"
+              id="addCoinsButton" hidden
             >
               + Add Demo Coins
             </button>
@@ -2339,7 +2213,7 @@
      * by js/auth.js and your backend/database.
      */
 
-    let coins = 1250;
+    let coins = 0;
 
     let toastTimer = null;
 
@@ -3295,6 +3169,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js?v=4"></script>
+  <script src="js/gifts.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
   <script src="js/livekit.js?v=24"></script>
   <script src="js/notifications.js?v=4"></script>
