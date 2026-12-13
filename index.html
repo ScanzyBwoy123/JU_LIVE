@@ -1415,18 +1415,23 @@
     }
     .discovery-category-row {
       display: flex;
+      flex-wrap: nowrap;
+      gap: 10px;
       width: 100%;
       min-width: 0;
       max-width: 100%;
       overflow-x: auto;
       overflow-y: hidden;
-      flex-wrap: nowrap;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
-      touch-action: auto;
+      touch-action: pan-x pan-y;
       scroll-behavior: auto;
       scroll-snap-type: none;
       scrollbar-width: none;
+      cursor: grab;
+    }
+    .discovery-category-row:active {
+      cursor: grabbing;
     }
     .discovery-category-row::-webkit-scrollbar {
       display: none;
