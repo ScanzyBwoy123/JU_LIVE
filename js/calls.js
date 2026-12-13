@@ -83,15 +83,14 @@
   }
   async function accept(){
     if(!activeCall||activeCall.status!=="ringing")return;
-    const call=activeCall;busy=true;
+    const call=activeCall;
     show("Joining call…","Preparing your microphone and camera.",[]);
     try{
       await prepare(call.call_type);
       await request({action:"respond-call",callId:call.id,decision:"accept"});
       activeCall={...call,status:"accepted"};
       await connect(activeCall);
-    }catch(error){show("Could not join call",error.message,[{label:"Close",cls:"end",run:()=>end()}]);}
-    finally{busy=false;}
+    }catch(error){busy=false;show("Could not join call",error.message,[{label:"Close",cls:"end",run:()=>end()}]);}
   }
   async function decline(){
     if(!activeCall)return;
