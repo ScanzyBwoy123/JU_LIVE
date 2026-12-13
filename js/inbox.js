@@ -28,28 +28,30 @@ let callStatusPollTimer = null;
 let callNoAnswerTimer = null;
 let lastJoinErrorCallId = null;
 
-let callToneContext = null, callToneTimer = null, callToneNodes = [];
+let callToneContext = null, callToneTimer = null, callToneNodes = [], callToneActive = false;
 function unlockCallAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
+  if (!AudioContextClass) return Promise.resolve(false);
   try {
     if (!callToneContext) callToneContext = new AudioContextClass();
-    if (callToneContext.state === "suspended") callToneContext.resume().catch(() => {});
-  } catch (_) {}
+    if (callToneContext.state === "suspended") return callToneContext.resume().then(() => callToneContext.state === "running").catch(() => false);
+    return Promise.resolve(callToneContext.state === "running");
+  } catch (_) { return Promise.resolve(false); }
 }
 function stopCallRingtone() {
+  callToneActive = false;
   if (callToneTimer) { clearInterval(callToneTimer); callToneTimer = null; }
   callToneNodes.forEach(node => { try { node.stop(); } catch (_) {} });
   callToneNodes = [];
 }
 function playCallRingBurst() {
-  if (!callToneContext || callToneContext.state !== "running") return;
+  if (!callToneActive || !callToneContext || callToneContext.state !== "running") return;
   const now = callToneContext.currentTime;
   const gain = callToneContext.createGain();
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.035);
-  gain.gain.setValueAtTime(0.055, now + 0.48);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+  gain.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
+  gain.gain.setValueAtTime(0.18, now + 0.62);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
   gain.connect(callToneContext.destination);
   [440, 480].forEach(frequency => {
     const oscillator = callToneContext.createOscillator();
@@ -57,17 +59,19 @@ function playCallRingBurst() {
     oscillator.frequency.value = frequency;
     oscillator.connect(gain);
     oscillator.start(now);
-    oscillator.stop(now + 0.66);
+    oscillator.stop(now + 0.82);
     callToneNodes.push(oscillator);
   });
-  setTimeout(() => { callToneNodes = callToneNodes.filter(node => node.context !== callToneContext || node.state !== "finished"); }, 700);
+  setTimeout(() => { callToneNodes = callToneNodes.filter(node => node.context !== callToneContext || node.state !== "finished"); }, 900);
 }
 function startCallRingtone() {
   stopCallRingtone();
-  unlockCallAudio();
-  if (!callToneContext || callToneContext.state !== "running") return;
-  playCallRingBurst();
-  callToneTimer = setInterval(playCallRingBurst, 1800);
+  callToneActive = true;
+  unlockCallAudio().then(ready => {
+    if (!ready || !callToneActive) return;
+    playCallRingBurst();
+    if (!callToneTimer) callToneTimer = setInterval(playCallRingBurst, 1900);
+  });
 }
 document.addEventListener("pointerdown", unlockCallAudio, {once:true,capture:true});
 document.addEventListener("touchend", unlockCallAudio, {once:true,capture:true});
@@ -673,6 +677,7 @@ function showCallOverlay(title,subtitle,buttons=[]) {
 function hideCallOverlay() {
   $("callOverlay").classList.remove("show");
   document.body.classList.remove("call-active");
+  $("callMedia").classList.remove("outgoing-preview");
   $("callMedia").replaceChildren();
   const placeholder = document.createElement("div");
   placeholder.id = "callMediaPlaceholder";
@@ -788,15 +793,39 @@ async function showCallError(error) {
   });
   showCallOverlay("Call connection failed",message,actions);
 }
+function attachOutgoingSelfPreview() {
+  const videoTrack = callLocalTracks.find(track => track.kind === "video");
+  if (!videoTrack) return;
+  const media = $("callMedia");
+  media.classList.add("outgoing-preview");
+  media.querySelectorAll("video.call-local-video").forEach(video => video.remove());
+  const preview = videoTrack.attach();
+  preview.className = "call-local-video";
+  preview.muted = true;
+  preview.autoplay = true;
+  preview.playsInline = true;
+  preview.setAttribute("playsinline","");
+  media.appendChild(preview);
+  $("callMediaPlaceholder")?.remove();
+  preview.play().catch(() => {});
+}
 async function startCall(callType) {
   if (!currentConversation || activeCall) return;
   lastJoinErrorCallId = null;
-  showCallOverlay(callType === "video" ? "Starting video call…" : "Starting audio call…",
+  startCallRingtone();
+  showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…",
     "Calling "+(currentPerson?.display_name || currentPerson?.username || "your contact")+".",[]);
   try {
+    if (callType === "video") {
+      try {
+        await prepareCallMedia("video");
+        attachOutgoingSelfPreview();
+      } catch (cameraError) {
+        setStatus("Camera preview unavailable: "+(cameraError?.message || "check camera permission"),true);
+      }
+    }
     const data = await callRequest({action:"start-call",conversationId:currentConversation.id,callType});
     activeCall = data.call;
-    startCallRingtone();
     showCallOverlay(callType === "video" ? "Video calling…" : "Audio calling…",
       "Calling "+(currentPerson?.display_name || currentPerson?.username || "your contact")+".",[
         {label:"End call",className:"end-call",action:endCall}
@@ -859,6 +888,7 @@ async function joinCall(call) {
         element.playsInline = true;
         element.setAttribute("playsinline","");
         element.className = "call-remote-video";
+        $("callMedia").classList.remove("outgoing-preview");
       } else if (element instanceof HTMLAudioElement) {
         element.autoplay = true;
         element.setAttribute("playsinline","");
@@ -880,12 +910,16 @@ async function joinCall(call) {
     for (const track of callLocalTracks) await room.localParticipant.publishTrack(track);
     const localVideoTrack = callLocalTracks.find(track => track.kind === "video");
     if (localVideoTrack) {
-      const localVideo = localVideoTrack.attach();
-      localVideo.className = "call-local-video";
-      localVideo.muted = true;
-      localVideo.playsInline = true;
-      localVideo.setAttribute("playsinline","");
-      $("callMedia").appendChild(localVideo);
+      let localVideo = $("callMedia").querySelector("video.call-local-video");
+      if (!localVideo) {
+        localVideo = localVideoTrack.attach();
+        localVideo.className = "call-local-video";
+        localVideo.muted = true;
+        localVideo.autoplay = true;
+        localVideo.playsInline = true;
+        localVideo.setAttribute("playsinline","");
+        $("callMedia").appendChild(localVideo);
+      }
       $("callMediaPlaceholder")?.remove();
       localVideo.play().catch(() => {});
     }
