@@ -70,6 +70,7 @@ function fillProfile(profile) {
   document.getElementById("username").value = profile.username || "";
   document.getElementById("displayName").value = profile.display_name || "";
   document.getElementById("bio").value = profile.bio || "";
+  document.getElementById("countryCode").value = profile.country_code || "";
   currentAvatarUrl = profile.avatar_url || null;
   document.getElementById("profileName").textContent = profile.display_name || "JU-LIVE Creator";
   document.getElementById("profileHandle").textContent = "@" + (profile.username || "");
@@ -155,6 +156,7 @@ profileForm.addEventListener("submit", async event => {
   const username = safeText(document.getElementById("username").value);
   const displayName = safeText(document.getElementById("displayName").value);
   const bio = safeText(document.getElementById("bio").value);
+  const countryCode = safeText(document.getElementById("countryCode").value);
 
   if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) {
     profileNotice("Username must be 3–24 characters using letters, numbers or underscores.", true);
@@ -173,6 +175,7 @@ profileForm.addEventListener("submit", async event => {
       display_name: displayName,
       avatar_url: currentAvatarUrl,
       bio,
+      country_code: countryCode || null,
       updated_at: new Date().toISOString()
     }).eq("user_id", signedInUser.id).select("*").single();
   saveProfileButton.disabled = false;
