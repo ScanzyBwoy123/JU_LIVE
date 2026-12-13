@@ -749,7 +749,15 @@ async function startCall(callType) {
     await window.JULiveCalls?.ready;
     const recipientId = getOtherId(currentConversation);
     if (!window.JULiveCalls?.isOnline(recipientId)) {
-      setStatus("User is offline. Your call was not placed.",true);
+      const {error:missedError} = await inboxClient.schema("ju_live").rpc("record_missed_call",{
+        p_conversation_id:currentConversation.id,
+        p_call_type:callType
+      });
+      if (missedError) {
+        setStatus("User is offline, but the missed call could not be saved. Apply database/missed-call-notifications.sql in Supabase first.",true);
+        return;
+      }
+      setStatus("User is offline. Your missed call has been saved and they will be notified.",true);
       return;
     }
   } catch (_) {
