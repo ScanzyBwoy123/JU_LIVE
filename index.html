@@ -1388,6 +1388,16 @@
     }
     #live.immersive-view .video-stage { cursor:pointer; }
 
+
+    .discovery-toolbar{display:grid;gap:13px;margin:0 0 25px;padding:17px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(255,45,120,.07)),var(--panel)}
+    .discovery-toolbar-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.discovery-toolbar-head strong{font-size:15px}.discovery-country-wrap{position:relative}
+    .discovery-country-toggle{display:flex;align-items:center;gap:9px;max-width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);color:#fff;font-weight:700}.discovery-country-toggle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .discovery-panel{position:absolute;top:calc(100% + 9px);left:0;z-index:80;width:min(360px,calc(100vw - 44px));max-height:360px;overflow:auto;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:#151520;box-shadow:0 18px 50px #0009}.discovery-panel[hidden]{display:none}
+    .discovery-country-search{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#09090f;color:#fff;outline:none}.discovery-country-list{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}
+    .discovery-country-option{display:flex;align-items:center;gap:8px;padding:9px 7px;border-radius:9px;color:#eee;font-size:13px}.discovery-country-option:has(input:checked){background:rgba(255,45,120,.13);color:#fff}.discovery-country-option input{accent-color:var(--pink)}
+    .discovery-category-row{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}.discovery-category-chip{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;padding:9px 13px;background:var(--panel-2);color:#c7c7d2;font-size:12px;font-weight:700}.discovery-category-chip.active{border-color:var(--pink);background:rgba(255,45,120,.16);color:#fff}
+    .discovery-selection-note{color:var(--muted);font-size:11px}.discovery-stream-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.discovery-stream-meta span{font-size:10px;color:#d7c7ff;background:rgba(124,58,237,.17);padding:4px 7px;border-radius:999px}
+    @media(max-width:700px){.discovery-toolbar{padding:13px;margin-bottom:19px}.discovery-country-list{grid-template-columns:1fr 1fr}.discovery-toolbar-head{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
 
@@ -1569,6 +1579,19 @@
         id="discover"
       >
 
+        <div class="discovery-toolbar" id="discoveryToolbar">
+          <div class="discovery-toolbar-head">
+            <div><strong>🌍 Discover by country</strong><div class="discovery-selection-note" id="discoverySelectionNote">Choose countries and categories to personalize your LIVE feed.</div></div>
+            <div class="discovery-country-wrap">
+              <button class="discovery-country-toggle" id="discoveryCountryToggle" type="button" aria-expanded="false" aria-controls="discoveryCountryPanel">🌐 <span id="discoveryCountryLabel">All countries</span> ▾</button>
+              <div class="discovery-panel" id="discoveryCountryPanel" hidden>
+                <input class="discovery-country-search" id="discoveryCountrySearch" type="search" placeholder="Search countries…" autocomplete="off">
+                <div class="discovery-country-list" id="discoveryCountryList"></div>
+              </div>
+            </div>
+          </div>
+          <div><strong style="display:block;font-size:13px;margin-bottom:9px">Explore categories</strong><div class="discovery-category-row" id="discoveryCategoryFilters"></div></div>
+        </div>
         <div class="hero">
 
           <div class="hero-content">
@@ -2166,6 +2189,8 @@
       <button class="studio-flip-button" id="studioFlipCameraButton" type="button" hidden><svg viewBox="0 0 24 24"><path d="M20 7h-4l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/><path d="M18 3v4m-2-2h4"/></svg> Flip camera</button>
       <div class="studio-form">
         <textarea id="studioTitle" maxlength="100" rows="2" placeholder="Add a live title (optional)…"></textarea>
+        <label class="studio-field-label" for="studioCategory">Broadcast category</label>
+        <select id="studioCategory" aria-label="Choose your live category"><option value="General">General</option><option value="Beauty">Beauty</option><option value="Music">Music</option><option value="Dance">Dance</option><option value="Gaming">Gaming</option><option value="Comedy">Comedy</option><option value="Chat">Chat</option><option value="Cooking">Cooking</option><option value="Sports">Sports</option><option value="Education">Education</option><option value="Fashion">Fashion</option><option value="Lifestyle">Lifestyle</option><option value="Travel">Travel</option><option value="Business">Business</option><option value="Technology">Technology</option></select>
         <p class="studio-status" id="studioStatus" hidden></p>
         <div class="studio-actions">
           <button class="secondary-btn" id="cancelStudioButton" type="button">Cancel</button>
@@ -3179,7 +3204,8 @@
   <script src="js/auth.js?v=4"></script>
   <script src="js/gifts.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
-  <script src="js/livekit.js?v=26"></script>
+  <script src="js/livekit.js?v=27"></script>
+  <script src="js/discovery.js?v=1"></script>
   <script src="js/notifications.js?v=4"></script>
   <script src="js/calls.js?v=3"></script>
 
