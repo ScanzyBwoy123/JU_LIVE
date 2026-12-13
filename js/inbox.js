@@ -858,6 +858,31 @@ async function joinCall(call) {
         else { await track.mute(); camera.textContent = "Turn camera on"; }
       });
       $("callActionButtons").appendChild(camera);
+
+      const flip = document.createElement("button");
+      flip.type = "button";
+      let useBackCamera = false;
+      flip.textContent = "Switch camera";
+      flip.addEventListener("click",async () => {
+        const track = callLocalTracks.find(item => item.kind === "video");
+        if (!track) return;
+        flip.disabled = true;
+        try {
+          const nextFacingMode = useBackCamera ? "user" : "environment";
+          await track.restartTrack({
+            facingMode: nextFacingMode,
+            width:{ideal:640},
+            height:{ideal:480}
+          });
+          useBackCamera = !useBackCamera;
+          flip.textContent = useBackCamera ? "Use front camera" : "Use back camera";
+        } catch (error) {
+          setStatus("Could not switch camera: " + (error?.message || "camera unavailable"),true);
+        } finally {
+          flip.disabled = false;
+        }
+      });
+      $("callActionButtons").appendChild(flip);
     }
     const end = document.createElement("button");
     end.type = "button";
