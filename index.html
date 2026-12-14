@@ -231,29 +231,79 @@
       margin-bottom: 30px;
     }
 
+    .search-back {
+      width: 42px;
+      height: 54px;
+      flex: 0 0 42px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      padding: 0;
+      color: #fff;
+      background: transparent;
+      cursor: pointer;
+    }
+
     .search {
       flex: 1;
-      max-width: 650px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      padding: 14px 17px;
+      min-width: 0;
+      max-width: 980px;
+      height: 58px;
+      box-sizing: border-box;
+      background: #050505;
+      border: 2px solid #f4f4f4;
+      border-radius: 23px;
+      padding: 0 15px 0 17px;
       display: flex;
-      gap: 10px;
+      gap: 13px;
       align-items: center;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.025);
+    }
+
+    .search-icon {
+      width: 25px;
+      height: 25px;
+      flex: 0 0 25px;
+      color: #bdbdbd;
     }
 
     .search input {
       background: transparent;
       border: 0;
       outline: 0;
-      color: white;
+      color: #fff;
       width: 100%;
-      font-size: 15px;
+      min-width: 0;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: .1px;
+      appearance: none;
     }
 
     .search input::placeholder {
-      color: #70707d;
+      color: #b8b8b8;
+      opacity: 1;
+    }
+
+    .search-submit {
+      align-self: stretch;
+      flex: 0 0 auto;
+      margin: 8px 0 8px 5px;
+      padding: 0 3px 0 18px;
+      border: 0;
+      border-left: 1px solid rgba(255,255,255,.32);
+      border-radius: 0;
+      color: #fff;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .search-submit:active,
+    .search-back:active {
+      opacity: .68;
     }
 
     .top-actions {
@@ -1044,6 +1094,37 @@
 
       .topbar {
         margin-bottom: 20px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .search-back {
+        width: 30px;
+        flex-basis: 30px;
+        height: 54px;
+      }
+
+      .search {
+        flex: 1 1 calc(100% - 42px);
+        max-width: none;
+        height: 54px;
+        border-radius: 20px;
+        padding-left: 13px;
+        padding-right: 12px;
+        gap: 9px;
+      }
+
+      .search input {
+        font-size: 15px;
+      }
+
+      .search-submit {
+        font-size: 15px;
+        padding-left: 12px;
+      }
+
+      .top-actions {
+        margin-left: auto;
       }
 
       .profile-btn span {
@@ -1582,17 +1663,25 @@
 
       <header class="topbar">
 
-        <div class="search">
+        <button class="search-back" id="searchBackButton" type="button" aria-label="Go back" title="Go back">
+          <svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18 9 12l6-6"/>
+          </svg>
+        </button>
 
-          🔍
-
+        <div class="search" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="7.3"/>
+            <path d="m16.2 16.2 5 5"/>
+          </svg>
           <input
             id="searchInput"
             type="search"
-            placeholder="Search creators or live streams..."
+            placeholder="Find creators or live content"
             autocomplete="off"
+            aria-label="Find creators or live content"
           >
-
+          <button class="search-submit" id="searchSubmitButton" type="button">Search</button>
         </div>
 
 
@@ -2921,6 +3010,27 @@
         "searchInput"
       );
 
+
+    const searchBackButton = document.getElementById("searchBackButton");
+    const searchSubmitButton = document.getElementById("searchSubmitButton");
+
+    if (searchBackButton) {
+      searchBackButton.addEventListener("click", function() {
+        if (window.history.length > 1) window.history.back();
+        else if (searchInput) {
+          searchInput.value = "";
+          searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+          searchInput.blur();
+        }
+      });
+    }
+
+    if (searchSubmitButton && searchInput) {
+      searchSubmitButton.addEventListener("click", function() {
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        searchInput.blur();
+      });
+    }
 
     if (searchInput) {
 
