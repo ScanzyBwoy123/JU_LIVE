@@ -1490,7 +1490,34 @@
     .discovery-country-option{display:flex;align-items:center;gap:8px;padding:9px 7px;border-radius:9px;color:#eee;font-size:13px}.discovery-country-option:has(input:checked){background:rgba(255,45,120,.13);color:#fff}.discovery-country-option input{accent-color:var(--pink)}
     .discovery-category-row{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}.discovery-category-chip{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;padding:9px 13px;background:var(--panel-2);color:#c7c7d2;font-size:12px;font-weight:700}.discovery-category-chip.active{border-color:var(--pink);background:rgba(255,45,120,.16);color:#fff}
     .discovery-selection-note{color:var(--muted);font-size:11px}.discovery-stream-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.discovery-stream-meta span{font-size:10px;color:#d7c7ff;background:rgba(124,58,237,.17);padding:4px 7px;border-radius:999px}
-    @media(max-width:700px){.discovery-toolbar{padding:13px;margin-bottom:19px}.discovery-country-list{grid-template-columns:1fr 1fr}.discovery-toolbar-head{align-items:flex-start;flex-direction:column}}
+    @media(max-width:700px){
+      .discovery-toolbar{
+        display:grid;
+        position:relative;
+        z-index:5;
+        gap:14px;
+        margin-top:10px;
+        margin-bottom:19px;
+        padding:14px;
+        overflow:visible;
+      }
+      .discovery-toolbar-head{
+        display:flex;
+        flex-direction:row;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+      }
+      .discovery-toolbar-head > div:first-child{
+        min-width:0;
+        flex:1 1 auto;
+      }
+      .discovery-toolbar-head strong{font-size:14px}
+      .discovery-selection-note{max-width:220px;line-height:1.4}
+      .discovery-country-wrap{flex:0 0 auto}
+      .discovery-country-toggle{padding:10px 11px;font-size:12px}
+      .discovery-country-list{grid-template-columns:1fr 1fr}
+    }
   
     /* Keep horizontal discovery scrolling inside the filter strip on phones. */
     html, body {
@@ -1547,6 +1574,11 @@
       .discovery-toolbar {
         padding-left: 13px;
         padding-right: 13px;
+        margin-top: 12px;
+      }
+      .discovery-toolbar-head {
+        flex-direction: row !important;
+        align-items: center !important;
       }
     }
 
